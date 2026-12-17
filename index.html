@@ -1,3 +1,8 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>헤즈업 교본 · 공유판</title>
 <meta name="claude:search" content="홀덤 헤즈업 핸드를 실제 대회 핸드로 직접 플레이하고, 내 결정과 프로의 선택을 생각의 순서와 기대값으로 비교하는 연습 앱이에요. 포커 트레이너, 홀덤 교본.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -485,13 +490,22 @@
     body:has(#panel .fb) .pk-toasts { top:8px !important; bottom:auto; }
     body:has(#panel .decide) .pk-toasts { bottom:calc(140px + env(safe-area-inset-bottom)); }
     .pk-nameplate .pk-name { white-space:normal; line-height:1.25; }
+    /* 회의 #17 F-14: 결정 화면에서 팟·콜·본전 한 줄 요약을 고정 액션 막대 안에, 버튼은 한 줄(높이 48px 이상) */
+    #panel .decide > .mainacts { flex-wrap:wrap; gap:6px; padding-top:6px; }
+    #panel .decide > .mainacts .pk-btn { flex:1 1 0; min-width:0; padding:10px 4px; min-height:48px; }
+    #panel .decide > .mainacts .facts-mini { display:block; flex:0 0 100%; text-align:center; font-size:13px; line-height:1.3; color:var(--muted-strong); }
+    #panel .decide > .mainacts .facts-mini b { color:var(--ink); }
   }
+  .facts-mini { display:none; }
+  .qr-mine { margin:2px 0 4px; }
 </style>
 <style>
   :root { color-scheme: dark; }
   header, main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   #boot-note { padding: 12px 16px; color: var(--muted); font-size: 13px; }
 </style>
+</head>
+<body>
 
 <header>
   <h1>♠ 헤즈업 <span>교본</span> <small class="muted">실제 대회 핸드로 배우는 홀덤</small></h1>
@@ -564,3 +578,5 @@
 <script src="game.js"></script>
 
 <script>(function(){var b=document.getElementById("boot-note");if(b)b.remove();})();</script>
+</body>
+</html>

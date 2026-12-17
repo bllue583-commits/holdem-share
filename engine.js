@@ -86,7 +86,9 @@
   function category(score) { return Math.floor(score / 1048576); } // 16^5
   // 내 패 이름: codes = 내 카드 2장 + 보드. 보드에만 있는 페어·트리플은 모두의 것이므로 '내 패'로 치지 않는다 (사용자 지적: 9♦5♠9♣에 AQ는 원페어가 아니라 에이스 하이)
   const HIGH_KO = { A: '에이스', K: '킹', Q: '퀸', J: '잭', T: '텐' };
-  function describe(codes) {
+  // other=true면 상대 패: 주어 '내'를 빼고 '손 카드'로 부른다(회의 #17 F-11). 기본은 지금처럼 '내'.
+  function describe(codes, other) {
+    const MY = other ? '손 카드' : '내 카드', TOP = other ? '최고 카드' : '내 최고 카드';
     const s = evaluate(codes.map(toInt)), c = category(s), name = CAT_NAMES[c];
     if (codes.length < 5) return name;
     const hole = codes.slice(0, 2), board = codes.slice(2), R = '23456789TJQKA';
@@ -96,10 +98,10 @@
     const boardName = bMax >= 4 ? '포카드' : bMax === 3 && bPairs >= 2 ? '풀하우스' : bMax === 3 ? '트리플' : bPairs >= 2 ? '투페어' : bPairs === 1 ? '페어' : '';
     const hi = hole.map(x => x[0]).sort((a, b) => R.indexOf(b) - R.indexOf(a))[0], hiKo = (HIGH_KO[hi] || hi) + ' 하이';
     // 보드 5장만으로 같은 세기면 '보드 플레이'
-    if (board.length === 5 && evaluate(board.map(toInt)) >= s) return `보드 그대로(${name}) · 내 카드는 안 쓰여요`;
+    if (board.length === 5 && evaluate(board.map(toInt)) >= s) return `보드 그대로(${name}) · ${MY}는 안 쓰여요`;
     // 2차 리뷰: Q♣7♠2♠에 4♣3♣을 '4 하이'라 부르면 5장 족보(퀸 하이)와 어긋난다 → 보드 카드가 더 높으면 그렇게 밝힌다
     const bTop = board.map(x => x[0]).sort((a, b) => R.indexOf(b) - R.indexOf(a))[0], rk = r => (r === 'T' ? '10' : r);
-    if (c === 0) return R.indexOf(bTop) > R.indexOf(hi) ? `노 페어 (${HIGH_KO[bTop] || rk(bTop)} 하이 · 내 최고 카드 ${rk(hi)})` : hiKo;
+    if (c === 0) return R.indexOf(bTop) > R.indexOf(hi) ? `노 페어 (${HIGH_KO[bTop] || rk(bTop)} 하이 · ${TOP} ${rk(hi)})` : hiKo;
     if (c >= 1 && c <= 3 && !pocket && !hits) return `${hiKo} (보드 ${boardName})`;              // 페어·투페어·트리플이 모두 보드에서
     if (c === 3) return pocket ? '셋(트리플)' : '트립스(트리플)';                                   // 포켓 페어 + 보드 1장 = 셋, 보드 페어 + 내 1장 = 트립스
     if (c === 2 && boardName && (pocket || hits === 1)) {   // 내 몫은 한 페어뿐. 회의 #16: 두 페어의 숫자를 밝혀 서로 다른 투페어가 같은 이름으로 보이지 않게
@@ -108,7 +110,7 @@
       const mine = pr.filter(r => hole.some(x => x[0] === r));
       const kick = codes.map(x => x[0]).filter(r => !pr.includes(r)).sort((a, b) => R.indexOf(b) - R.indexOf(a))[0];
       const kTxt = kick && hole.some(x => x[0] === kick) ? `, 키커 ${rk(kick)}` : '';   // 키커가 내 카드일 때만 밝힌다(AK와 K3이 같은 이름으로 보이지 않게)
-      return pr.length === 2 && mine.length === 1 ? `투페어 ${rk(pr[0])}·${rk(pr[1])} (내 카드는 ${rk(mine[0])} 페어${kTxt})` : `원페어 + 보드 ${boardName} (투페어)`;
+      return pr.length === 2 && mine.length === 1 ? `투페어 ${rk(pr[0])}·${rk(pr[1])} (${MY}는 ${rk(mine[0])} 페어${kTxt})` : `원페어 + 보드 ${boardName} (투페어)`;
     }
     return name;
   }
@@ -202,8 +204,8 @@
       if (O.includes(P[0])) {
         label = '페어 vs 같은 랭크 포함 핸드';
         text = over >= 1
-          ? `${pn}이(가) ${on}의 한 장을 막고(블로킹) 있지만 상대에게 오버카드가 한 장 있어 페어 쪽이 약 65~70%예요(예: K-K 대 A-K는 약 70:30).`
-          : `${pn}이(가) ${on}의 한 장을 막고(블로킹) 있고 상대의 다른 한 장도 낮아 페어 쪽이 약 90%로 압도적이에요.`;
+          ? `${pn} 쪽이 ${on}의 한 장을 막고(블로킹) 있지만 상대에게 오버카드가 한 장 있어 페어 쪽이 약 65~70%예요(예: K-K 대 A-K는 약 70:30).`
+          : `${pn} 쪽이 ${on}의 한 장을 막고(블로킹) 있고 상대의 다른 한 장도 낮아 페어 쪽이 약 90%로 압도적이에요.`;
         ids.push('dominated_hands');
       } else if (over === 2) {
         label = '코인플립 (페어 vs 오버카드 2장)';
@@ -218,13 +220,13 @@
     } else {
       const shared = a.filter(x => b.includes(x));
       if (shared.length) {
-        label = '지배(Domination)';
+        label = '지배(도미네이트)';
         text = `${nm1} 대 ${nm2}: 같은 랭크(${rn(shared[0])})를 공유해 키커가 높은 쪽이 약 70:30으로 "지배"해요. 공유 카드가 맞아도 키커 때문에 지는 경우가 많아요.`; ids.push('dominated_hands');
       } else if (a[0] > b[0] && a[1] > b[1] || b[0] > a[0] && b[1] > a[1]) {
         label = '높은 두 장 vs 낮은 두 장';
-        text = `${nm1} 대 ${nm2}: 두 장 모두 높은 쪽이 약 60~65%로 앞서요. 수딧/커넥터 여부에 따라 몇 % 달라져요.`;
+        text = `${nm1} 대 ${nm2}: 두 장 모두 높은 쪽이 약 60~65%로 앞서요. 수티드·커넥터 여부에 따라 몇 % 달라져요.`;
       } else {
-        label = '교차(Overcard + Undercard)';
+        label = '교차(오버카드 한 장 + 언더카드 한 장)';
         text = `${nm1} 대 ${nm2}: 서로 한 장씩 위아래로 엇갈린 형태로, 가장 높은 카드를 가진 쪽이 약 55~60%로 근소하게 앞서요.`;
       }
     }

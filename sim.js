@@ -543,7 +543,7 @@
       if (sel ? sel.go : (eq >= 0.62 && L.canRaise)) {
         const shove = shoveR, to = toR;
         return { act: to >= L.maxTo ? 'allin' : 'raise', to, eq, need, rangePct: rp,
-          why: `${rTxt}. 그 패들을 상대로 이길 확률이 ${pct(eq)}나 돼요. 본전 기준 ${pct(need)}를 훌쩍 넘으니, 그냥 콜하기보다 <b>레이즈해서 더 받아 내는</b> 쪽을 골랐어요${shove ? '. 남은 칩이 팟에 비해 적어서 아예 올인이에요' : ''}.`,
+          why: `${rTxt}. 그 패들을 상대로 이길 확률이 ${pct(eq)}나 돼요. 본전 승률 ${pct(need)}를 훌쩍 넘으니, 그냥 콜하기보다 <b>레이즈해서 더 받아 내는</b> 쪽을 골랐어요${shove ? '. 남은 칩이 팟에 비해 적어서 아예 올인이에요' : ''}.`,
           principles: ['range_thinking', 'value_bet', shove ? 'spr' : 'bet_sizing'] };
       }
       if (eq >= need) return { act: 'call', to: L.maxC, eq, need, rangePct: rp,
@@ -596,26 +596,48 @@
   }
 
   // ---------- option analysis at a decision state ----------
-  function optionsAt(S) {
+  // 회의 #17 F-13: 크기는 금액순으로, 화면 단위(0.1BB, 100BB 이상은 1BB)가 같으면 한 줄만. 라벨에는 금액을 넣지 않는다(표가 붙인다).
+  //   extra = [{ to, lb, tag }]: ③이 프로(또는 나)의 실제 크기를 표에 더할 때 쓴다(회의 #17 F-04). 같은 화면 금액의 기본 크기가 있으면 그 줄에 tag만 붙인다.
+  const shownBB = (S, to) => { const v = to / S.bb; return Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10; };
+  function optionsAt(S, extra) {
     const p = S.toAct, L = legal(S, p), out = [];
     if (L.toCall > 0) out.push({ act: 'fold', to: 0, label: '폴드' });
     out.push(L.canCheck ? { act: 'check', to: 0, label: '체크' } : { act: 'call', to: L.maxC, label: '콜' });
     if (L.canRaise) {
       const sizes = [];
-      const base = L.maxC + L.toCall; // after calling
       [['half', 0.5, '½팟'], ['pot', 1, '팟']].forEach(([k, f, lb]) => sizes.push({ to: Math.round(L.maxC + (L.pot + L.toCall) * f), lb }));
-      if (S.street === 'preflop' && L.maxC <= S.bb * 1.01) sizes.unshift({ to: Math.round(S.bb * 2.5), lb: '2.5BB' });
-      else if (L.maxC > 0) sizes.unshift({ to: Math.round(L.maxC * 2.5), lb: '2.5배' });
-      void base;
-      const seen = new Set();
-      sizes.forEach(s => {
-        const to = Math.max(L.minTo, Math.min(s.to, L.maxTo));
-        if (to >= L.maxTo || seen.has(to)) return; seen.add(to);
-        out.push({ act: L.maxC > 0 ? 'raise' : 'bet', to, label: `${L.maxC > 0 ? '레이즈' : '벳'} ${s.lb}` });
+      if (S.street === 'preflop' && L.maxC <= S.bb * 1.01) sizes.push({ to: Math.round(S.bb * 2.5), lb: '기본 오픈' });   // '레이즈 2.5배 2.5BB'처럼 같은 수가 두 번 읽히지 않게
+      else if (L.maxC > 0) sizes.push({ to: Math.round(L.maxC * 2.5), lb: '2.5배' });
+      const ex = (extra || []).filter(s => s && s.to > 0);
+      const seen = new Map(), allinKey = shownBB(S, L.maxTo), rows = [];
+      ex.concat(sizes).forEach(s => {
+        const to = Math.max(L.minTo, Math.min(s.to, L.maxTo)), k = shownBB(S, to);
+        if (to >= L.maxTo || k === allinKey) return;
+        if (seen.has(k)) { const r = seen.get(k); if (s.tag && !r.tag) r.tag = s.tag; return; }
+        const r = { to, lb: s.lb, tag: s.tag || null }; seen.set(k, r); rows.push(r);
       });
+      rows.sort((a, b) => a.to - b.to).forEach(r => out.push({ act: L.maxC > 0 ? 'raise' : 'bet', to: r.to, label: `${L.maxC > 0 ? '레이즈' : '벳'} ${r.lb}`, tag: r.tag }));
       out.push({ act: 'allin', to: L.maxTo, label: '올인' });
     }
     return out;
+  }
+  // 회의 #17 F-04: ③ 판정. 모델 한계 행(상대 폴드율 0.5 이상으로 센 값)은 '최고 EV'·판정 비교에서 뺀다.
+  //   rows = [{ o, r: { ev, evs, modelFolds } }], pro = 프로 행(가장 가까운 한 줄) → { bestSafe, limit:[모델 한계 행], verdict: 'good'|'split'|'hold'|null }
+  const MODEL_LIMIT = 0.5;
+  function pickRow(rows, act, to) {
+    const c = cat(act), same = rows.filter(x => cat(x.o.act) === c);
+    if (!same.length) return null;
+    if (c !== 'aggr') return same[0];
+    if (act === 'allin') return same.find(x => x.o.act === 'allin') || null;
+    return same.filter(x => x.o.act !== 'allin').reduce((b, x) => (!b || Math.abs(x.o.to - to) < Math.abs(b.o.to - to) ? x : b), null) || same.find(x => x.o.act === 'allin');
+  }
+  function judgeRows(rows, pro, bb) {
+    const safe = rows.filter(x => !(x.r.modelFolds >= MODEL_LIMIT));
+    const bestSafe = (safe.length ? safe : rows).reduce((b, x) => (x.r.ev > b.r.ev ? x : b), (safe.length ? safe : rows)[0]);
+    const limit = rows.filter(x => x.r.modelFolds >= MODEL_LIMIT && (x.r.ev > bestSafe.r.ev || x === pro));   // 프로 행이 모델 한계면(판정 보류) 그 줄에도 배지와 풀이
+    let verdict = null;
+    if (pro) verdict = pro.r.modelFolds >= MODEL_LIMIT ? 'hold' : pro.r.ev >= bestSafe.r.ev - Math.abs(bestSafe.r.ev) * 0.15 - bb ? 'good' : 'split';
+    return { bestSafe, limit, verdict };
   }
   // EV (chips, relative to stack before decision) of option vs the opponent's ACTUAL cards,
   // opponent answers with the model; afterwards no more betting is simulated — 베팅이 남은 끝은 실현률 R로 깎는다(회의 #12).
@@ -652,7 +674,7 @@
         const need = L2.toCall / (L2.pot + L2.toCall);
         const R2 = realizeFactor(S, p, L2.toCall >= S.stacks[p] || S.stacks[o] === 0);   // ① judge와 같은 규칙: e·R ≥ 본전 (회의 #12 Q1)
         const r = eq * R2 >= need ? { act: 'call', to: L2.maxC } : { act: 'fold', to: 0 };
-        path += ` → 나 ${r.act === 'call' ? '콜' : '폴드'}(승률 ${(eq * 100).toFixed(0)}%${R2 < 1 ? ` × 실현률 ${Math.round(R2 * 100)}%` : ''} vs 필요 ${(need * 100).toFixed(0)}%)`;
+        path += ` → 나 ${r.act === 'call' ? '콜' : '폴드'}(승률 ${(eq * 100).toFixed(0)}%${R2 < 1 ? ` × 실현률 ${Math.round(R2 * 100)}%` : ''} vs 본전 ${(need * 100).toFixed(0)}%)`;
         apply(S, p, r);
       }
     }
@@ -788,7 +810,8 @@
       }
       const groups = G.filter(g => g.w > 0).map(g => ({ key: g.key, name: g.name, share: g.w / tot,
         eq: eqVsRange(me, g.spec, board, 1500), examples: Object.keys(g.ex).sort((a, b) => (g.ex[b] - g.ex[a]) || (RANK169.indexOf(a) - RANK169.indexOf(b))).slice(0, 4) }));
-      return { rangePct: tot / Math.max(1, n), groups, eRaw: groups.reduce((x, g) => x + g.share * g.eq, 0) };
+      // 회의 #17 F-06: 이길 확률은 ① 판정(foldJudge)·③ 표와 같은 호출 하나(레인지 전체, 표본 2500, 같은 memo 키). 묶음별 eq는 막대 그림용으로만 쓴다.
+      return { rangePct: tot / Math.max(1, n), groups, eRaw: eqVsRange(me, spec, board, 2500) };
     });
     const allin = L && L.toCall > 0 ? (L.toCall >= S.stacks[p] || S.stacks[o] === 0) : false, R = realizeFactor(S, p, allin);
     const need = L && L.toCall > 0 ? L.toCall / (L.pot + L.toCall) : 0;
@@ -857,5 +880,5 @@
     return ip ? 0.96 : 0.87;
   }
   root.PokerSim = { classOf: cls, handRole, explainEquity, handProb, sampler, TH0, bfBand, thetaOf, realizeFactor, rangeOf, strengths, RANK169, evaluateOptionFP, nashPush, shoveRange, riskPremium, cardsOf, known, eqVsOpp, SEAT_ORDER, rfiFor, isIP, realization, create, legal, apply, resolveShowdown, modelDecide, updateRange, actualNext, matchActual,
-    optionsAt, evaluateOption, eqVsRange, riverWTL, ALT_B, chen, cat, clone, potTotal, groupShares, groupOf, groupExamples, mirrorRead };
+    optionsAt, pickRow, judgeRows, MODEL_LIMIT, evaluateOption, eqVsRange, riverWTL, ALT_B, chen, cat, clone, potTotal, groupShares, groupOf, groupExamples, mirrorRead };
 })(typeof window !== 'undefined' ? window : globalThis);
