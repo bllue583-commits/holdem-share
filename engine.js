@@ -100,7 +100,14 @@
     if (c === 0) return hiKo;
     if (c >= 1 && c <= 3 && !pocket && !hits) return `${hiKo} (보드 ${boardName})`;              // 페어·투페어·트리플이 모두 보드에서
     if (c === 3) return pocket ? '셋(트리플)' : '트립스(트리플)';                                   // 포켓 페어 + 보드 1장 = 셋, 보드 페어 + 내 1장 = 트립스
-    if (c === 2 && boardName && (pocket || hits === 1)) return `원페어 + 보드 ${boardName} (투페어)`; // 내 몫은 한 페어뿐
+    if (c === 2 && boardName && (pocket || hits === 1)) {   // 내 몫은 한 페어뿐. 회의 #16: 두 페어의 숫자를 밝혀 서로 다른 투페어가 같은 이름으로 보이지 않게
+      const all = {}; codes.forEach(x => { all[x[0]] = (all[x[0]] || 0) + 1; });
+      const pr = Object.keys(all).filter(r => all[r] >= 2).sort((a, b) => R.indexOf(b) - R.indexOf(a)).slice(0, 2), rk = r => (r === 'T' ? '10' : r);
+      const mine = pr.filter(r => hole.some(x => x[0] === r));
+      const kick = codes.map(x => x[0]).filter(r => !pr.includes(r)).sort((a, b) => R.indexOf(b) - R.indexOf(a))[0];
+      const kTxt = kick && hole.some(x => x[0] === kick) ? `, 키커 ${rk(kick)}` : '';   // 키커가 내 카드일 때만 밝힌다(AK와 K3이 같은 이름으로 보이지 않게)
+      return pr.length === 2 && mine.length === 1 ? `투페어 ${rk(pr[0])}·${rk(pr[1])} (내 카드는 ${rk(mine[0])} 페어${kTxt})` : `원페어 + 보드 ${boardName} (투페어)`;
+    }
     return name;
   }
 

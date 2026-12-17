@@ -189,7 +189,7 @@
     //    (Chen & Ankenman 2006) 블러프에도 에퀴티가 남는 플랍·턴에는 내지 않는다.
     if (S.street === 'river' && C > 0 && myC === 0) {
       const Ppre = P - C, mdf = Ppre / (Ppre + C), w1 = 1 - C / (P + C), w2 = 1 - C / Math.max(1, Ppre);
-      if (farEnough([mdf, w1, w2], '%')) out.push(mkCalc('mdf', `상대가 ${fc(Ppre)} 팟에 ${fc(C)}을 베팅했다. 상대의 블러프가 자동으로 이득을 못 보게 하려면 내 레인지 중 최소 몇 %를 계속(콜·레이즈)해야 할까(MDF)?`,
+      if (farEnough([mdf, w1, w2], '%')) out.push(mkCalc('mdf', `상대가 ${fc(Ppre)} 팟에 ${fc(C)}를 베팅했어요. 상대의 블러프가 자동으로 이득을 못 보게 하려면 내 레인지 중 최소 몇 %를 계속(콜·레이즈)해야 할까(MDF)?`,
         `베팅 전 팟 ÷ (베팅 전 팟 + 베팅) = ${fc(Ppre)} ÷ ${fc(Ppre + C)}`, [`1 − 팟 오즈 = 1 − ${fc(C)} ÷ ${fc(P + C)}`, `1 − 베팅 ÷ 베팅 전 팟`], null,
         `MDF = ${f1(mdf)} (상대 블러프의 손익분기 폴드율 α = ${f1(1 - mdf)}). 단, MDF는 내 <b>레인지 전체</b>의 기준이지 이 핸드 하나의 정답이 아니에요 — 이번 핸드가 레인지의 아래쪽이면 접는 게 맞을 수 있어요. 세션 전체 폴드 비율 진단에 써요.`,
         ['mdf', 'bluff_alpha'], seed, '반팟 베팅 → 67% 방어, 팟 베팅 → 50% 방어.'));
@@ -208,8 +208,9 @@
     }
     return out;
   }
-  function qCalc(S, hand, p, L, seed) {
-    const c = calcCandidates(S, hand, p, L, seed);
+  function qCalc(S, hand, p, L, seed, noPrice) {
+    // 회의 #16: 액션 전 믿음 문항에서 이미 본전(팟 오즈)을 물었으면 같은 계산을 또 내지 않는다
+    const c = calcCandidates(S, hand, p, L, seed).filter(x => !(noPrice && x.calcId === 'pot_odds'));
     if (!c.length) return null;
     return c[hash(seed + 'pick') % Math.min(2, c.length)];   // 우선순위 상위 2개 중 하나(같은 결정은 항상 같은 문항)
   }
@@ -270,7 +271,7 @@
   }
   function qThink(action) {
     const ps = proStep(action);
-    return { thinking: true, q: '이 결정을 만든 결정적 단계는? (정답 없음 — 당신의 사고 과정을 기록해 프로와 비교해요)', options: STEPS.map(s => s.ko), stepIds: STEPS.map(s => s.id), answer: ps ? STEPS.findIndex(s => s.id === ps) : -1,
+    return { thinking: true, q: '이 결정을 만든 결정적 단계는? (정답 없음 — 내 생각을 남겨 두고 프로와 견줘 봐요)', options: STEPS.map(s => s.ko), stepIds: STEPS.map(s => s.id), answer: ps ? STEPS.findIndex(s => s.id === ps) : -1,
       explain: ps ? `프로의 이 결정은 주로 <b>${STEPS.find(s => s.id === ps).ko.split(' — ')[0]}</b> 단계에 기대고 있어요(분석에 인용된 원리 기준).` : '이 결정에는 프로의 단계 정보가 없어요.', principles: [] };
   }
   // Q1 (베팅을 마주했을 때): 내 실현 승률이 필요 승률보다 높은가/비슷한가/낮은가 — 폴드 판정과 같은 기준
@@ -281,7 +282,7 @@
     const need = L.toCall / (L.pot + L.toCall), m = e - need;
     const opts = ['필요 승률보다 확실히 높다(+5%p 이상) → 계속할 가격', '필요 승률과 비슷하다(±5%p) → 근소한 결정', '필요 승률보다 확실히 낮다(−5%p 이상) → 폴드할 가격'];
     const k = m > 0.05 ? 0 : m < -0.05 ? 2 : 1;
-    return { q: `상대 추정 레인지 대비 내 승률(실현률 반영)은 콜에 필요한 승률 ${pct(need)}과 비교하면?`, options: opts, answer: k,
+    return { q: `상대 추정 레인지 대비 내 승률(실현률 반영)은 콜에 필요한 승률 ${pct(need)}와 비교하면?`, options: opts, answer: k,
       explain: `추정 레인지 대비 승률 약 ${pct(eRaw)}${R < 1 ? ` × 실현률 ${Math.round(R * 100)}%(${Sim.isIP(S, p) ? '인 포지션' : '아웃 오브 포지션'}) = ${pct(e)}` : ''} vs 필요 ${pct(need)} → 차이 ${(m * 100).toFixed(1)}%p.`,
       principles: ['pot_odds', 'equity_realization', 'range_thinking'] };
   }
@@ -303,7 +304,7 @@
       return list;
     }
     const q1 = L.toCall > 0 ? qVsNeed(S, hand, p, L, seedQ) : qEquity(S, hand, p, seedQ);
-    const q2 = qCalc(S, hand, p, L, seedQ);
+    const q2 = qCalc(S, hand, p, L, seedQ, opts.beliefAsked);
     const list = [];
     // 폴드할 때는 '폴드 근거' 문항이 최우선(예산이 1개만 남아도 이것부터)
     if (choice && choice.act === 'fold') list.push(action && action.foldQuiz ? Object.assign({ authored: true, fold: true }, action.foldQuiz) : qFold(S, hand, p, L, seedQ, action));

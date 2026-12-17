@@ -141,8 +141,8 @@
   }
 
   const DEFAULTS = n => [
-    { id: 'd-price', kind: 'tip', rung: 1, lv: 'tip', text: '콜 전에 “본전이 되려면 몇 번에 1번 이겨야 하지?”부터.', next: '콜값 ÷ (팟 + 콜값) = 본전 승률. 이것 하나면 첫 칸이에요.', art: 'scale' },
-    { id: 'd-result', kind: 'tip', rung: 0, lv: 'tip', text: '결과보다 이유가 공부예요. 잘 콜해도 질 수 있어요.', next: '판이 끝나면 “운이었나, 결정이었나?”를 따로 물어봐요.', art: 'coin' },
+    { id: 'd-price', kind: 'tip', rung: 1, lv: 'tip', text: '콜 전에 “10번 하면 몇 번 이겨야 본전이지?”부터.', next: '콜값 ÷ (팟 + 콜값) = 본전 승률. 이것 하나면 첫 칸이에요.', art: 'scale' },
+    { id: 'd-result', kind: 'tip', rung: 0, lv: 'tip', text: '결과보다 이유가 공부예요. 잘 콜해도 질 수 있어요.', next: '콜한 판이 끝나면 “🎲 운이었나?” 칸에서 결정의 몫과 결과의 몫을 나눠 보여 드려요.', art: 'coin' },
     { id: 'd-collect', kind: 'tip', rung: 0, lv: 'collect', text: `판이 쌓이면 내 습관을 찾아 알려 드릴게요 (${Math.min(n, 5)}/5판).`, next: '한 판 한 판의 결정이 실시간으로 저장되고 있어요.', art: 'notebook' }];
 
   function ladderTip(ld) {

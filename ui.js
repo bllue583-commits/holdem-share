@@ -640,6 +640,9 @@
       toastBox.setAttribute('aria-live', 'polite');
       document.body.appendChild(toastBox);
     }
+    // 회의 #16: 머리줄(속도·문항 선택)을 가리지 않게, 머리줄이 보이면 그 아래에 띄운다
+    var hd = document.querySelector('header');
+    toastBox.style.top = Math.max(16, hd ? Math.round(hd.getBoundingClientRect().bottom) + 8 : 16) + 'px';
     var t = document.createElement('div');
     t.className = 'pk-toast ' + type;
     t.setAttribute('role', 'status');

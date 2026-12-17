@@ -527,9 +527,9 @@
     const rp = S.oppRange[villain];
     const eq = eqVsRange(me, rangeOf(S, villain), S.board, 2500);
     const pct = x => (x * 100).toFixed(0) + '%';
-    const rTxt = `${hand.players[villain].name}이(가) 지금까지 친 걸 보면, 들고 있을 만한 패는 전체에서 강한 쪽 ${pct(rp)}쯤으로 보여요`;
+    const rTxt = `상대가 지금까지 친 걸 보면, 들고 있을 만한 패는 전체에서 강한 쪽 ${pct(rp)}쯤으로 보여요`;
     const spr = Math.min(S.stacks[0], S.stacks[1]) / Math.max(L.pot, 1);
-    const posTxt = isIP(S, p) ? '나중에 행동하는 자리라는 점' : '먼저 행동해야 하는 자리라는 점';
+    const posTxt = isIP(S, p) ? '플랍부터 나중에 행동하는 자리라는 점' : '플랍부터 먼저 행동해야 하는 자리라는 점';
     if (L.toCall > 0) {
       const need = L.toCall / (L.pot + L.toCall) / realizeFactor(S, p, S.stacks[villain] === 0 || L.toCall >= S.stacks[p]);
       const shoveR = spr < 1.5 || L.maxTo <= L.pot * 2.5;
@@ -769,7 +769,7 @@
     { key: 'pair', name: '로우 포켓 페어(99~22)', is: c => c.length === 2 },
     { key: 'ace', name: '에이스 포함(Ax)', is: c => c[0] === 'A' },
     { key: 'broad', name: '브로드웨이 두 장(K·Q·J·T)', is: c => 'KQJT'.includes(c[0]) && 'KQJT'.includes(c[1]) },
-    { key: 'other', name: '그 밖의 패', is: () => true },
+    { key: 'other', name: '나머지 패(K-7, 9-8처럼 페어·A·브로드웨이가 아닌 패)', is: () => true },
   ];
   // 반환: { rangePct, groups:[{key,name,share,eq,examples}], eRaw, R, e, need, ip, allin, street }
   function explainEquity(S, hand, p, L) {
