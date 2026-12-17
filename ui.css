@@ -999,7 +999,7 @@
   max-width: calc(100vw - 32px);
 }
 .pk-toast {
-  pointer-events: auto;
+  pointer-events: none;   /* 회의 #17 F-22: 토스트는 알림일 뿐(클릭 기능 없음). 아래 버튼(되돌리기·올인 등)을 막지 않게 */
   padding: 10px 16px 10px 14px;
   border-radius: 10px;
   background: rgba(16, 18, 22, 0.94);
@@ -1437,3 +1437,25 @@ svg.ca g, svg.ca path, svg.ca circle, svg.ca line, svg.ca rect { transform-box: 
   .coach { padding: 12px 12px 24px; } .coach-card { grid-template-columns: 48px 1fr; gap: 10px; }
   .coach-art { width: 48px; height: 48px; } svg.ca { width: 40px; height: 40px; } .coach-text { font-size: 15px; } .coach-next { font-size: 13.5px; }
 }
+
+/* == 회의 #17 (모바일·빌드) == */
+/* F-21: 터치 기기에서 작은 탭 대상 키우기. 미니 '모두 넣기(올인)'은 누르면 바로 확정이라 '되돌리기'와 간격을 넉넉히 */
+@media (pointer: coarse) {
+  .pk-mini { min-height: 32px; padding: 8px 12px; font-size: 12px; }
+  .pk-mini.pk-help { width: 32px; height: 32px; min-height: 32px; padding: 0; font-size: 14px; }
+  .pk-stage-btns { gap: 10px; }
+  .pk-stage-btns .pk-mini.allin { margin-left: 8px; }
+  .opt { min-height: 44px; }
+}
+@media (pointer: coarse) and (max-width: 640px) {
+  .pk-mini.pk-help { top: 22px; }
+}
+/* F-23: PC 오른쪽 칸은 안쪽 스크롤 — 결정 화면 맨 아래 버튼 줄(되돌리기 등)이 칸 아래에서 잘리지 않게 바닥에 붙인다(위치는 그대로) */
+@media (min-width: 981px) {
+  #panel .decide > .actions:last-child:not(.mainacts) { position: sticky; bottom: 0; z-index: 2; background: var(--panel); margin-bottom: 0; padding: 8px 0 2px; box-shadow: 0 -8px 12px -6px rgba(0, 0, 0, 0.45); }
+}
+/* F-24: 승률 막대 라벨은 막대 위 한 줄(.eqlab, 마크업은 game.js) — 잘리지 않게 줄바꿈 허용 */
+.eqlab { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; font-weight: 700; line-height: 1.35; margin-bottom: 3px; color: var(--ink, #e9efe9); }
+.eqlab > span { white-space: nowrap; }
+.eqlab > span:first-child { color: #8fe0b7; }
+.eqlab > span:last-child { color: #ffb3b3; margin-left: auto; text-align: right; }

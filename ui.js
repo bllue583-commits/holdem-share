@@ -51,7 +51,7 @@
   function formatChips(n) {
     n = Number(n);
     if (!isFinite(n)) return '0';
-    var neg = n < 0; n = Math.abs(Math.round(n));
+    var neg = Math.round(n) < 0; n = Math.abs(Math.round(n));   // 회의 #17 F-09: -0.4 → '-0'이 되지 않게
     var out;
     if (n < 10000) {
       out = n.toLocaleString('en-US');
@@ -84,7 +84,7 @@
   function setBB(v) { BB_SIZE = Math.max(0, +v || 0); VIS = 1; while (BB_SIZE / VIS > 200000) VIS *= 10; }
   function formatBB(n) {
     var v = Number(n) / BB_SIZE;
-    if (!isFinite(v)) return '0BB';
+    if (!isFinite(v) || Math.abs(v) < 0.05) return '0BB';   // 회의 #17 F-09: '-0BB'·'+0BB' 대신 부호 없는 0 (부호 붙이는 쪽은 v>=0.05일 때만 '+')
     return (Math.abs(v) >= 100 ? String(Math.round(v)) : trimNum(v, 1)) + 'BB';
   }
   function formatAmt(n) { return BB_SIZE > 0 ? formatBB(n) : formatChips(n); }
@@ -658,6 +658,13 @@
         setTimeout(function () { t.remove(); resolve(); }, reduced() ? 1 : 230);
       }, ms);
     });
+  }
+
+  // 회의 #17 F-22: 새 결정 화면이 열릴 때 앞 화면의 토스트가 버튼·안내를 덮지 않게 남은 토스트를 모두 지운다
+  function clearToast() {
+    if (toastBox && toastBox.isConnected) toastBox.innerHTML = '';
+    var left = document.querySelectorAll('.pk-toast');
+    for (var i = 0; i < left.length; i++) left[i].remove();
   }
 
   var HL = { good: '61,220,132', bad: '255,90,95', info: '79,195,247' };
@@ -1443,6 +1450,7 @@
     setBB: setBB,
     chipSelector: chipSelector,
     toast: toast,
+    clearToast: clearToast,
     highlight: highlight,
     setFourColor: setFourColor,
     animateBet: animateBet,

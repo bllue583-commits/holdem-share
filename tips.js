@@ -38,14 +38,18 @@
   }
   function hide(ms) { clearTimeout(hideT); clearTimeout(showT); hideT = setTimeout(() => { if (box) box.hidden = true; cur = null; }, ms || 0); }
   function refresh() { if (cur && box && !box.hidden) { box.innerHTML = content(cur); place(cur); } }
+  let touchy = false;   // 마지막 포인터가 터치·펜이면 마우스 호환 이벤트(mouseover/out)는 무시
+  document.addEventListener('pointerdown', e => { touchy = e.pointerType !== 'mouse'; }, true);
+  document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') touchy = false; }, true);
   const find = t => (t && t.closest) ? t.closest('[data-tip],[data-tipfn]') : null;
   document.addEventListener('mouseover', e => {
+    if (touchy) return;
     if (e.target.closest && e.target.closest('.tipbox')) return;
     const el = find(e.target); if (!el) return;
     clearTimeout(hideT); if (el === cur) return;
     clearTimeout(showT); showT = setTimeout(() => show(el), 130);
   });
-  document.addEventListener('mouseout', e => { const el = find(e.target); if (!el) return; clearTimeout(showT); hide(220); });
+  document.addEventListener('mouseout', e => { if (touchy) return; const el = find(e.target); if (!el) return; clearTimeout(showT); hide(220); });
   document.addEventListener('focusin', e => { const el = find(e.target); if (el) show(el); });
   document.addEventListener('focusout', e => { if (find(e.target)) hide(220); });
   // 터치·클릭: 누르면 바로 열고, 바깥을 누르면 닫는다
