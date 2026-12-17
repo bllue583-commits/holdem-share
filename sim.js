@@ -814,6 +814,7 @@
   function groupOf(cards, board) { init(); const full = board.length < 3 ? PRE_GROUPS : ROLE_GROUPS, i = groupIdx(board)[IDX.get(cards[0] + cards[1])]; return i >= 0 ? full[i].key : null; }
   // 타일에 올릴 예시 패(묶음마다 n개). 이번 행동 '직전' 레인지에서 가중이 최대의 절반 이상인 패 가운데 뽑는다(회의 #13 R1 A 수정안):
   //   보드만으로 뽑으면 예시의 절반쯤이 모델 눈에 거의 없는 패(72o 투페어 등)가 되고, 직전 레인지를 쓰면 이번 행동의 갱신은 새지 않는다.
+  //   2차 리뷰: 예시 카드는 포커 표기대로 높은 카드부터(A♠4♠).
   function groupExamples(w, board, dead, seed, n) {
     const gi = groupIdx(board), full = board.length < 3 ? PRE_GROUPS : ROLE_GROUPS; let mx = 0;
     const live = k => gi[k] >= 0 && !(dead && blocked(ALL[k], dead));
@@ -824,7 +825,7 @@
       let c = pick(0.5 * mx); if (c.length < (n || 2)) c = pick(1e-9); if (c.length < (n || 2)) c = c.concat(pick(-1).filter(k => !c.includes(k)));
       c.sort((x, y) => E.hashStr(seed + d.key + x) - E.hashStr(seed + d.key + y));
       const res = [], seen = new Set();
-      for (const k of c) { const cl = cls(ALL[k]).slice(0, 2); if (seen.has(cl)) continue; seen.add(cl); res.push(ALL[k].slice()); if (res.length >= (n || 2)) break; }
+      for (const k of c) { const cl = cls(ALL[k]).slice(0, 2); if (seen.has(cl)) continue; seen.add(cl); res.push(ALL[k].slice().sort((x, y) => rkv(y) - rkv(x))); if (res.length >= (n || 2)) break; }
       out[d.key] = res;
     });
     return out;

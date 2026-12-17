@@ -641,8 +641,11 @@
       document.body.appendChild(toastBox);
     }
     // 회의 #16: 머리줄(속도·문항 선택)을 가리지 않게, 머리줄이 보이면 그 아래에 띄운다
-    var hd = document.querySelector('header');
-    toastBox.style.top = Math.max(16, hd ? Math.round(hd.getBoundingClientRect().bottom) + 8 : 16) + 'px';
+    // 2차 리뷰: 대회명·단계 배지(#hand-title·#hand-meta)도 가리지 않게, 화면 위쪽에 보이면 그 아래로 내린다
+    var hd = document.querySelector('header'), top = hd ? Math.round(hd.getBoundingClientRect().bottom) : 0;
+    var hm = document.getElementById('hand-meta');
+    if (hm && hm.offsetParent) { var r = hm.getBoundingClientRect(); if (r.bottom > top && r.bottom < window.innerHeight * 0.4) top = Math.round(r.bottom); }
+    toastBox.style.top = Math.max(16, top + 8) + 'px';
     var t = document.createElement('div');
     t.className = 'pk-toast ' + type;
     t.setAttribute('role', 'status');

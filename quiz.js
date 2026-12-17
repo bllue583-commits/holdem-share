@@ -23,7 +23,7 @@
     const k = eq < 0.4 ? 0 : eq < 0.6 ? 1 : 2;
     const a = arrange(bands[k], bands.filter((_, i) => i !== k), seed + 'eq');
     // keep natural order for bands instead of shuffled
-    return { q: `지금 내 핸드(${E.handName(me)}${S.board.length ? ', ' + E.describe(me.concat(S.board)) : ''})의 승률은 ${basis} 대략 어느 정도일까?`,
+    return { q: `지금 내 핸드(${E.handName(me)}${S.board.length ? ', ' + E.describe(me.concat(S.board)) : ''})의 승률은 ${basis} 대략 어느 정도일까요?`,
       options: bands, answer: k, explain: `${basis} 승률은 약 ${pct(eq)}예요.${!S.board.length ? ' 프리플랍 승률은 핸드 랭크·수딧·커넥터 여부로 대부분 결정돼요.' : ' 보드가 깔린 뒤에는 상대가 이 액션을 할 만한 핸드들(레인지) 기준으로 생각해야 해요.'}`,
       principles: S.board.length ? ['range_thinking', 'hand_strength_categories'] : ['preflop_matchups', 'hand_strength_categories'], _unused: a };
   }
@@ -48,24 +48,24 @@
     const f = x => x < 1 ? x.toFixed(2) : x.toFixed(1);
     const a = arrange(f(spr), [f(spr * 2.2 + 0.4), f(spr / 2.5)], seed + 'spr');
     const effBB = (Math.min(S.stacks[0] + S.committed[0], S.stacks[1] + S.committed[1]) / bb).toFixed(1);
-    return { q: `현재 SPR(유효 스택 ÷ 팟)은 약 얼마일까? (팟 ${bbFmt(bb)(L.pot)}, 유효 스택 약 ${effBB}BB)`,
+    return { q: `현재 SPR(유효 스택 ÷ 팟)은 약 얼마일까요? (팟 ${bbFmt(bb)(L.pot)}, 유효 스택 약 ${effBB}BB)`,
       options: a.options, answer: a.answer,
       explain: `SPR = ${bbFmt(bb)(eff)} ÷ ${bbFmt(bb)(L.pot)} ≈ ${f(spr)}. ${spr < 2 ? 'SPR이 낮아 탑페어급이면 사실상 스택을 걸 각오를 하는 구간이에요.' : spr < 6 ? '중간 SPR: 투페어 이상이면 스택을 걸 만하고, 원페어는 신중해야 해요.' : 'SPR이 높아 원페어로 큰 팟을 만들면 위험하고, 임플라이드 오즈·포지션이 중요해요.'}`,
       principles: ['spr', 'stack_depth'] };
   }
 
   const POS_POOL = {
-    ip: '포스트플랍에서 내가 마지막에 행동하므로(인 포지션) 정보 이점이 있고 에퀴티를 더 많이 실현한다',
-    oop: '포스트플랍에서 내가 먼저 행동하므로(아웃 오브 포지션) 실현률이 낮아 같은 핸드라도 더 강해야 한다',
-    bbDef: 'BB는 이미 1BB를 냈고 프리플랍 액션을 닫으므로 팟 오즈상 넓게 디펜스할 수 있다(단, 포스트플랍엔 OOP)',
-    short: '스택이 짧아 포스트플랍 플레이가 거의 없으므로 포지션보다 푸시/폴드 수학(폴드 에퀴티·콜 레인지)이 핵심이다',
-    early: '앞에 행동할 사람이 많은 초반 포지션이라 뒤에서 강한 핸드가 나올 확률이 높아 레인지를 좁혀야 한다',
-    late: '뒤에 남은 사람이 적은 후반 포지션(BTN·CO)이라 오픈 레인지를 넓혀 블라인드를 훔칠 수 있다',
+    ip: '포스트플랍에서 내가 마지막에 행동하므로(인 포지션) 정보 이점이 있고 에퀴티를 더 많이 실현해요',
+    oop: '포스트플랍에서 내가 먼저 행동하므로(아웃 오브 포지션) 실현률이 낮아 같은 핸드라도 더 강해야 해요',
+    bbDef: 'BB는 이미 1BB를 냈고 프리플랍 액션을 닫으므로 팟 오즈상 넓게 디펜스할 수 있어요(단, 포스트플랍엔 OOP)',
+    short: '스택이 짧아 포스트플랍 플레이가 거의 없으므로 포지션보다 푸시/폴드 수학(폴드 에퀴티·콜 레인지)이 핵심이에요',
+    early: '앞에 행동할 사람이 많은 초반 포지션이라 뒤에서 강한 핸드가 나올 확률이 높아 레인지를 좁혀야 해요',
+    late: '뒤에 남은 사람이 적은 후반 포지션(BTN·CO)이라 오픈 레인지를 넓혀 블라인드를 훔칠 수 있어요',
     // always-false statements
-    f1: '포지션은 내 핸드의 승률(에퀴티) 자체를 바꾼다',
-    f2: 'SB는 포스트플랍에서 항상 마지막에 행동한다',
-    f3: 'HU에서 BTN은 포스트플랍에 먼저 행동한다',
-    f4: '스택이 깊을수록 포지션의 가치는 줄어든다',
+    f1: '포지션은 내 핸드의 승률(에퀴티) 자체를 바꿔요',
+    f2: 'SB는 포스트플랍에서 항상 마지막에 행동해요',
+    f3: 'HU에서 BTN은 포스트플랍에 먼저 행동해요',
+    f4: '스택이 깊을수록 포지션의 가치는 줄어들어요',
   };
   function qPosition(S, hand, p, L, seed) {
     const effBB = Math.min(S.stacks[0] + S.committed[0], S.stacks[1] + S.committed[1]) / S.bb;
@@ -177,7 +177,7 @@
       if (K < 0) {
         const fe = -K / (P0 - K), w1 = R / (R + P0), anteDead = (hand.blinds.ante || 0) + (hand.deadMoney || 0);
         const P1 = P0 - anteDead, K1 = e * (P1 + R + Cc) - R, w2 = anteDead && K1 < 0 ? -K1 / (P1 - K1) : 1 - e;
-        if (farEnough([fe, w1, w2], '%')) out.push(mkCalc('shove_fe', `${effBB.toFixed(1)}BB에서 올인(실제로 거는 금액 ${fc(R)})할 때, 손해를 보지 않으려면 상대가 최소 몇 % 폴드해야 할까? (팟 ${fc(P0)}, 콜당했을 때 승률 약 ${pct(e)})`,
+        if (farEnough([fe, w1, w2], '%')) out.push(mkCalc('shove_fe', `${effBB.toFixed(1)}BB에서 올인(실제로 거는 금액 ${fc(R)})할 때, 손해를 보지 않으려면 상대가 최소 몇 % 폴드해야 할까요? (팟 ${fc(P0)}, 콜당했을 때 승률 약 ${pct(e)})`,
           `콜당했을 때의 손실 K = 승률×(팟+내 올인+상대 콜) − 내 올인 → FE = −K ÷ (팟 − K)`, ['순수 블러프 공식: 내 올인 ÷ (내 올인 + 팟)', anteDead ? '앤티·데드머니를 빼고 계산' : '1 − 콜당했을 때 승률'],
           { value: fe * 100, unit: '%', tolerance: 5 },
           `K = ${pct(e)} × ${fc(P0 + R + Cc)} − ${fc(R)} = ${fc(K)}, 손익분기 FE = ${f1(fe)}. 순수 블러프 공식(${f1(w1)})은 콜당해도 이길 확률을 무시해 쇼브를 너무 비관적으로 봐요(=과다 폴드).`,
@@ -199,7 +199,7 @@
       const orbit = sb + bb + (hand.blinds.anteType === 'each' ? ante * n : hand.blinds.anteType === 'bb' ? ante : 0);
       const mine = S.stacks[p] + myC + (hand.players[p].antePaid || 0), M = mine / orbit;
       const w1 = mine / bb, w2 = hand.blinds.anteType === 'bb' && ante ? mine / (sb + bb + ante * 9) : mine / (bb * 2);
-      if (farEnough([M, w1, w2], 'bb')) out.push(mkCalc('m_ratio', `내 스택 ${fc(mine)}. M(한 바퀴 버틸 수 있는 횟수)은 약 얼마일까? (SB ${fc(sb)}, BB ${fc(bb)}${ante ? `, 앤티 ${fc(ante)} ${hand.blinds.anteType === 'bb' ? 'BB 앤티' : '각자'}` : ''})`,
+      if (farEnough([M, w1, w2], 'bb')) out.push(mkCalc('m_ratio', `내 스택 ${fc(mine)}. M(한 바퀴 버틸 수 있는 횟수)은 약 얼마일까요? (SB ${fc(sb)}, BB ${fc(bb)}${ante ? `, 앤티 ${fc(ante)} ${hand.blinds.anteType === 'bb' ? 'BB 앤티' : '각자'}` : ''})`,
         `스택 ÷ (SB + BB + 한 바퀴 앤티 ${fc(orbit - sb - bb)})`, ['스택 ÷ BB(=BB 수)', hand.blinds.anteType === 'bb' && ante ? 'BB 앤티를 9명분으로 곱해서' : '스택 ÷ (BB × 2)'],
         { value: M, unit: '', tolerance: Math.max(0.5, M * 0.1) },
         `M = ${fc(mine)} ÷ ${fc(orbit)} ≈ ${M.toFixed(1)} (유효 스택 ${effBB.toFixed(1)}BB). M이 10 아래면 푸시/폴드 구간에 가까워 '작게 오픈했다 접기'보다 '올인 또는 폴드'가 나아요.`,
@@ -207,9 +207,10 @@
     }
     return out;
   }
-  function qCalc(S, hand, p, L, seed, noPrice) {
+  function qCalc(S, hand, p, L, seed, noPrice, noCall) {
     // 회의 #16: 액션 전 믿음 문항에서 이미 본전(팟 오즈)을 물었으면 같은 계산을 또 내지 않는다
-    const c = calcCandidates(S, hand, p, L, seed).filter(x => !(noPrice && x.calcId === 'pot_odds'));
+    // 2차 리뷰: 내가 레이즈·올인을 골랐으면 '콜' 기준 문항(본전·콜 EV)은 내 행동과 어긋나므로 내지 않는다
+    const c = calcCandidates(S, hand, p, L, seed).filter(x => !(noPrice && x.calcId === 'pot_odds') && !(noCall && (x.calcId === 'pot_odds' || x.calcId === 'call_ev')));
     if (!c.length) return null;
     return c[hash(seed + 'pick') % Math.min(2, c.length)];   // 우선순위 상위 2개 중 하나(같은 결정은 항상 같은 문항)
   }
@@ -221,11 +222,11 @@
     const need = L.toCall ? L.toCall / (L.pot + L.toCall) : 0;
     const rp = Sim.riskPremium(S, hand, p);
     const P = {
-      price: '가격이 안 맞는다 — 내가 이길 확률이 본전 기준에 못 미친다',
-      icm: '지면 탈락이다 — 상대 칩이 더 많아서, 아슬아슬한 승부라면 상금을 생각해 접는 게 낫다',
-      range: '상대가 친 걸 보면(레이즈, 큰 베팅, 계속된 베팅) 강한 패일 가능성이 높아졌다',
-      w1: '이미 낸 칩이 아까워서, 더 잃기 전에 그만둔다',
-      w2: '내 카드 두 장이 약해 보인다(상대가 무슨 패일지는 생각하지 않음)',
+      price: '가격이 안 맞아요 — 내가 이길 확률이 본전 기준에 못 미쳐요',
+      icm: '지면 탈락이에요 — 상대 칩이 더 많아서, 아슬아슬한 승부라면 상금을 생각해 접는 게 나아요',
+      range: '상대가 친 걸 보면(레이즈, 큰 베팅, 계속된 베팅) 강한 패일 가능성이 높아졌어요',
+      w1: '이미 낸 칩이 아까워서, 더 잃기 전에 그만둬요',
+      w2: '내 카드 두 장이 약해 보여요(상대가 무슨 패일지는 생각하지 않음)',
     };
     let key, why;
     if (L.toCall && eq < need - 0.02) { key = 'price'; why = `상대가 들고 있을 만한 패들을 상대로 이길 확률은 ${pct(eq)}쯤인데, 본전이 되려면 ${pct(need)}는 이겨야 해요. 가격이 안 맞으니 접는 게 맞아요.`; }
@@ -302,8 +303,9 @@
       if (L.toCall > 0 && (opts.askedSoFar || 0) < 1) { const pick = calcCandidates(S, hand, p, L, seedQ).find(x => x.calcId === 'outs'); if (pick) list.push(pick); }
       return list;
     }
-    const q1 = L.toCall > 0 ? qVsNeed(S, hand, p, L, seedQ) : qEquity(S, hand, p, seedQ);
-    const q2 = qCalc(S, hand, p, L, seedQ, opts.beliefAsked);
+    const aggr = !!(choice && /^(raise|allin|bet)$/.test(choice.act));
+    const q1 = L.toCall > 0 && !aggr ? qVsNeed(S, hand, p, L, seedQ) : qEquity(S, hand, p, seedQ);
+    const q2 = qCalc(S, hand, p, L, seedQ, opts.beliefAsked, aggr);
     const list = [];
     // 폴드할 때는 '폴드 근거' 문항이 최우선(예산이 1개만 남아도 이것부터)
     if (choice && choice.act === 'fold') list.push(action && action.foldQuiz ? Object.assign({ authored: true, fold: true }, action.foldQuiz) : qFold(S, hand, p, L, seedQ, action));

@@ -97,7 +97,9 @@
     const hi = hole.map(x => x[0]).sort((a, b) => R.indexOf(b) - R.indexOf(a))[0], hiKo = (HIGH_KO[hi] || hi) + ' 하이';
     // 보드 5장만으로 같은 세기면 '보드 플레이'
     if (board.length === 5 && evaluate(board.map(toInt)) >= s) return `보드 그대로(${name}) · 내 카드는 안 쓰여요`;
-    if (c === 0) return hiKo;
+    // 2차 리뷰: Q♣7♠2♠에 4♣3♣을 '4 하이'라 부르면 5장 족보(퀸 하이)와 어긋난다 → 보드 카드가 더 높으면 그렇게 밝힌다
+    const bTop = board.map(x => x[0]).sort((a, b) => R.indexOf(b) - R.indexOf(a))[0], rk = r => (r === 'T' ? '10' : r);
+    if (c === 0) return R.indexOf(bTop) > R.indexOf(hi) ? `노 페어 (${HIGH_KO[bTop] || rk(bTop)} 하이 · 내 최고 카드 ${rk(hi)})` : hiKo;
     if (c >= 1 && c <= 3 && !pocket && !hits) return `${hiKo} (보드 ${boardName})`;              // 페어·투페어·트리플이 모두 보드에서
     if (c === 3) return pocket ? '셋(트리플)' : '트립스(트리플)';                                   // 포켓 페어 + 보드 1장 = 셋, 보드 페어 + 내 1장 = 트립스
     if (c === 2 && boardName && (pocket || hits === 1)) {   // 내 몫은 한 페어뿐. 회의 #16: 두 페어의 숫자를 밝혀 서로 다른 투페어가 같은 이름으로 보이지 않게
