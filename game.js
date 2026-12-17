@@ -1315,9 +1315,11 @@
 
   // ---------- pass 1: 액션 전에 잠그는 믿음 문항 ----------
   // 가격(계산, 정답 있음) → 내 읽기(정답 없음, 실제 상대 패로 보정만 기록) → 서사(정답 없음). research/judgment-math.md §10
-  const BELIEF_BUCKETS = [{ t: '10% 이하', q: 0.10 }, { t: '약 25%', q: 0.25 }, { t: '약 40%', q: 0.40 }, { t: '약 60%', q: 0.60 }, { t: '80% 이상', q: 0.80 }];
+  // 회의 #16 후속(사용자 "% 보기가 너무 촘촘해, 암산으로 빨리 고르게 구분해 줘"): 승률 보기도 본전 문항과 같은 자 '10번 중 몇 번'의 겹치지 않는 구간으로.
+  //   점수에 쓰는 대표값 q는 그대로 두고(사다리 기준·감사 불변) 글자만 구간으로 바꿨다. 경계는 이웃 q의 가운데쯤(17.5→2, 32.5→3, 50→5, 70→7).
+  const BELIEF_BUCKETS = [{ t: '10번 중 2번 미만', r: '0~20%', q: 0.10 }, { t: '10번 중 2~3번', r: '20~30%', q: 0.25 }, { t: '10번 중 3~5번', r: '30~50%', q: 0.40 }, { t: '10번 중 5~7번', r: '50~70%', q: 0.60 }, { t: '10번 중 7번 이상', r: '70% 이상', q: 0.80 }];
   // 프리플랍 올인은 필요 승률이 30~47%에 몰려 있어 위 구간으로는 40%와 60% 사이를 가르지 못한다(tools/audit/17: 실제 패 기준 손실 +0.33BB). 그 구간을 잘게 나눈다.
-  const PRE_BUCKETS = [{ t: '25% 이하', q: 0.25 }, { t: '약 35%', q: 0.35 }, { t: '약 45%', q: 0.45 }, { t: '약 55%', q: 0.55 }, { t: '70% 이상', q: 0.70 }];
+  const PRE_BUCKETS = [{ t: '10번 중 3번 미만', r: '30% 미만', q: 0.25 }, { t: '10번 중 3~4번', r: '30~40%', q: 0.35 }, { t: '10번 중 4~5번', r: '40~50%', q: 0.45 }, { t: '10번 중 5~6번', r: '50~60%', q: 0.55 }, { t: '10번 중 6번 이상', r: '60% 이상', q: 0.70 }];
   const bucketsFor = S => S.street === 'preflop' ? PRE_BUCKETS : BELIEF_BUCKETS;
   const beliefKey = S => S.street + '|' + (S.log || []).length + '|' + S.committed.join(',');
   function wantsBelief(S, L) {
@@ -1526,9 +1528,9 @@
           ${priceSteps(PX, scaffold)}
           <div class="optgrid c2">${opts.map((k, j) => `<button class="opt" data-q="price" data-o="${j}"><span>${j + 1}</span><span class="ot"><span class="nw">10번 중 ${tenTxt(k)}</span></span></button>`).join('')}</div></div>`)}
         ${story ? cell('pick', pickHTML(spec, 2)) : ''}
-        ${cell('q', `<div class="q think"><div class="qt">${story ? 3 : 2}. 콜하고 끝까지 가면, 내가 이길 확률은 얼마쯤일까요? <span class="badge pro">정답 없음</span></div>
+        ${cell('q', `<div class="q think"><div class="qt">${story ? 3 : 2}. 콜하고 끝까지 가면, 10번 중 몇 번쯤 이길까요? <span class="badge pro">정답 없음</span></div>
           <p class="small muted">상대가 들고 있을 만한 패들을 떠올리고, 그중 내 패가 이기는 게 얼마나 되는지 어림해 보세요. 막막하면 내 카드에 마우스를 올려 보세요.</p>
-          <div class="optgrid c5">${BK.map((b, j) => `<button class="opt" data-q="q" data-o="${j}"><span>${j + 1}</span>${b.t}</button>`).join('')}</div></div>`)}
+          <div class="optgrid c5">${BK.map((b, j) => `<button class="opt" data-q="q" data-o="${j}"><span>${j + 1}</span><span class="ot"><span class="nw">${b.t}</span> <small class="muted nw">${b.r}</small></span></button>`).join('')}</div></div>`)}
         <div class="actions"><button class="pk-btn raise" id="b-ok" disabled>${stepped ? `다음: ${SN[steps[1]]} ▶` : '다 적었어요, 액션 고르기 ▶'}</button></div></div>`);
       renderAll();
       const panelTop = () => { const p = $('#panel'); if (p && p.scrollIntoView) p.scrollIntoView({ block: 'start' }); };
