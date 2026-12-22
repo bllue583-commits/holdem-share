@@ -1274,7 +1274,7 @@
 /* 회의 #14 제안 2(최소판): ≤980px에서 믿음 문항 한 칸씩 + 고정 띠(≤132px). 칸 모드는 game.js가 matchMedia로 정해 .stepped를 붙인다 */
 .belief .bstrip { display: none; }
 @media (max-width: 980px) {
-  .belief.stepped .bstrip { display: block; position: sticky; top: 0; z-index: 6; margin: -14px -14px 10px; padding: 8px 12px; max-height: 132px; overflow: hidden; box-sizing: border-box;
+  .belief.stepped .bstrip { display: block; position: sticky; top: 0; z-index: 6; margin: -14px -14px 10px; padding: 8px 12px; max-height: 150px; overflow: hidden; box-sizing: border-box;
     background: #0f3a2c; color: #fff; border-radius: 14px 14px 12px 12px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35); }
   .belief.stepped .bs-cards { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .belief.stepped .bs-board, .belief.stepped .bs-me { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
@@ -1283,6 +1283,7 @@
   .belief.stepped .bstrip .mc { font-size: 15px; line-height: 1.25; padding: 3px 4px; margin: 0; min-width: 24px; text-align: center; border-radius: 4px; }
   .belief.stepped .bs-line { font-size: 13px; margin: 4px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #e9efe9; }
   .belief.stepped .bs-line small { font-size: 11px; color: #cfe3d8; }
+  .belief.stepped .bs-line.bs-opp { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; }   /* 상대가 친 것은 잘리면 안 된다(회의 #19) */
   .belief.stepped .bs-steps { display: flex; gap: 4px; list-style: none; margin: 6px 0 0; padding: 0; font-size: 12px; counter-reset: bs; }
   .belief.stepped .bs-steps li { opacity: 0.55; counter-increment: bs; }
   .belief.stepped .bs-steps li::before { content: counter(bs) ". "; }
@@ -1296,6 +1297,9 @@
   .belief.stepped .optgrid .opt { min-height: 48px; }
   .belief.stepped .actions { margin-top: 8px; }
 }
+
+/* 풀이 첫 줄: 내 선택이 어땠는지(회의 #19) */
+.ex-choice { margin: 6px 0 8px; padding: 8px 10px; border-left: 4px solid #1d6b4f; background: rgba(29, 107, 79, 0.08); border-radius: 0 8px 8px 0; font-weight: 700; }
 @keyframes bq-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .belief.stepped .bstep.cur { animation: none; } }
 .pk-reduced-motion .belief.stepped .bstep.cur { animation: none; }

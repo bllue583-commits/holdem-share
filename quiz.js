@@ -42,7 +42,7 @@
       const a = arrange(fmt(need), [fmt(w1), fmt(w2)], seed + 'po');
       const fb = bbFmt(bb); return { q: `콜 ${fb(L.toCall)}의 본전 승률(팟 오즈)은? (현재 팟 ${fb(L.pot)})`,
         options: a.options, answer: a.answer,
-        explain: `본전 승률 = 콜 금액 ÷ (팟 + 콜 금액) = ${fb(L.toCall)} ÷ ${fb(L.pot + L.toCall)} = ${fmt(need)}. 흔한 실수: 콜 ÷ 팟(${fmt(wrong1)})로 계산하는 것.${allinish ? '' : ` ${Sim.isIP(S, p) ? '인 포지션이라 에퀴티를 거의 다 실현할 수 있어요.' : `아웃 오브 포지션이라 실현률(약 ${Math.round(R * 100)}%)을 감안하면 실제로는 약 ${fmt(need / R)}가 필요해요.`}`}`,
+        explain: `본전 승률 = 콜 금액 ÷ (팟 + 콜 금액) = ${fb(L.toCall)} ÷ ${fb(L.pot + L.toCall)} = ${fmt(need)}. 흔한 실수: 콜 ÷ 팟(${fmt(wrong1)})로 계산하는 것.${allinish ? '' : ` ${Sim.isIP(S, p) ? '인 포지션이라 에쿼티를 거의 다 실현할 수 있어요.' : `아웃 오브 포지션이라 실현률(약 ${Math.round(R * 100)}%)을 감안하면 실제로는 약 ${fmt(need / R)}가 필요해요.`}`}`,
         principles: ['pot_odds', 'equity_realization'] };
     }
     const eff = Math.min(S.stacks[0] + S.committed[0], S.stacks[1] + S.committed[1]) - Math.min(S.committed[0], S.committed[1]);
@@ -57,14 +57,14 @@
   }
 
   const POS_POOL = {
-    ip: '포스트플랍에서 내가 마지막에 행동하므로(인 포지션) 정보 이점이 있고 에퀴티를 더 많이 실현해요',
+    ip: '포스트플랍에서 내가 마지막에 행동하므로(인 포지션) 정보 이점이 있고 에쿼티를 더 많이 실현해요',
     oop: '포스트플랍에서 내가 먼저 행동하므로(아웃 오브 포지션) 실현률이 낮아 같은 핸드라도 더 강해야 해요',
     bbDef: 'BB는 이미 1BB를 냈고 프리플랍 액션을 닫으므로 팟 오즈상 넓게 디펜스할 수 있어요(단, 포스트플랍엔 OOP)',
-    short: '스택이 짧아 포스트플랍 플레이가 거의 없으므로 포지션보다 푸시/폴드 수학(폴드 에퀴티·콜 레인지)이 핵심이에요',
+    short: '스택이 짧아 포스트플랍 플레이가 거의 없으므로 포지션보다 푸시/폴드 수학(폴드 에쿼티·콜 레인지)이 핵심이에요',
     early: '앞에 행동할 사람이 많은 초반 포지션이라 뒤에서 강한 핸드가 나올 확률이 높아 레인지를 좁혀야 해요',
     late: '뒤에 남은 사람이 적은 후반 포지션(BTN·CO)이라 오픈 레인지를 넓혀 블라인드를 훔칠 수 있어요',
     // always-false statements
-    f1: '포지션은 내 핸드의 승률(에퀴티) 자체를 바꿔요',
+    f1: '포지션은 내 핸드의 승률(에쿼티) 자체를 바꿔요',
     f2: 'SB는 포스트플랍에서 항상 마지막에 행동해요',
     f3: 'HU에서 BTN은 포스트플랍에 먼저 행동해요',
     f4: '스택이 깊을수록 포지션의 가치는 줄어들어요',
@@ -151,7 +151,7 @@
         const rS = Math.round(ratio * 1000) / 1000, v = p2 + (p1 - p2) * rS, w1 = (p1 + p2) * rS, w2 = p1 * rS;
         if (farEnough([v, w1, w2], '$')) out.push(mkCalc('hu_icm', `헤즈업. 1등 $${fd(p1)}, 2등 $${fd(p2)}, 내 칩 비율 ${f1(rS)}. 지금 내 상금 기대값은?`,
           `2등 상금 + (1등 − 2등) × 칩 비율`, [{ t: '(1등 + 2등) × 칩 비율', why: '2등 상금은 지더라도 이미 받는 돈이에요. 칩 비율을 곱하는 건 1등과 2등의 차액뿐이에요.' }, { t: '1등 상금 × 칩 비율', why: '지더라도 받는 2등 상금을 빠뜨렸어요. 2등 상금은 확정이고, 차액만 칩에 비례해요.' }], { value: v, unit: '$', tolerance: v * 0.05 },
-          `상금 기대값 = $${fd(p2)} + $${fd(p1 - p2)} × ${f1(rS)} = $${fd(v)}. 2등 상금은 이미 확정이고 남은 차액만 칩에 비례해요. 그래서 헤즈업에선 <b>ICM 프리미엄이 0</b> — 본전 승률은 칩 팟 오즈와 같아요. "상금이 크니까 조심"하며 접는 건 과다 폴드예요.`,
+          `상금 기대값 = $${fd(p2)} + $${fd(p1 - p2)} × ${f1(rS)} = $${fd(v)}. 2등 상금은 이미 확정이고 남은 차액만 칩에 비례해요. 그래서 헤즈업에선 <b>ICM 프리미엄이 0</b> — 본전 승률은 칩 팟 오즈와 같아요. "상금이 크니까 조심"하며 접으면 아까운 폴드가 돼요.`,
           ['icm_basics', 'chip_leader_pressure'], seed, '헤즈업이면 상금 걱정은 잊고 칩 기준으로만 판단해요.'));
       }
     }
@@ -177,7 +177,7 @@
         }
       }
     }
-    // 5) 쇼브 손익분기 폴드 에퀴티 (헤즈업 또는 SB 대 BB)
+    // 5) 쇼브 손익분기 폴드 에쿼티 (헤즈업 또는 SB 대 BB)
     const effBB = Math.min(S.stacks[0] + S.committed[0], S.stacks[1] + S.committed[1]) / bb;
     if (S.street === 'preflop' && L.canRaise && effBB <= 15 && (S.hu || hand.players[p].pos === 'SB')) {
       const effTo = Math.min(L.maxTo, S.stacks[o] + opC);   // 내가 상대를 커버하면 초과분은 돌려받으므로 위험 금액은 유효 스택까지
@@ -196,7 +196,7 @@
       }
     }
     // 6) MDF (리버에서 베팅을 처음 마주했을 때). 회의 #11 P13: MDF는 블러프의 승률이 0이고 수비가 블러프 캐처일 때의 무차별 조건이라
-    //    (Chen & Ankenman 2006) 블러프에도 에퀴티가 남는 플랍·턴에는 내지 않는다.
+    //    (Chen & Ankenman 2006) 블러프에도 에쿼티가 남는 플랍·턴에는 내지 않는다.
     if (S.street === 'river' && C > 0 && myC === 0) {
       const Ppre = P - C, mdf = Ppre / (Ppre + C), w1 = 1 - C / (P + C), w2 = 1 - C / Math.max(1, Ppre);
       if (farEnough([mdf, w1, w2], '%')) out.push(mkCalc('mdf', `상대가 ${fc(Ppre)} 팟에 ${fc(C)}를 베팅했어요. 상대의 블러프가 자동으로 이득을 못 보게 하려면 내 레인지 중 최소 몇 %를 계속(콜·레이즈)해야 할까(MDF)?`,
@@ -206,7 +206,7 @@
         ['mdf', 'bluff_alpha'], seed, '반팟 베팅 → 67% 방어, 팟 베팅 → 50% 방어.'));
     }
     // 7) 유효 BB / M (첫 결정, 25BB 이하)
-    if (firstDecision && effBB <= 25) {
+    if (firstDecision && (S.stacks[p] + myC) / bb <= 25) {
       const n = hand.playersLeft || (S.hu ? 2 : 9), sb = hand.blinds.sb || bb / 2, ante = hand.blinds.ante || 0;
       const orbit = sb + bb + (hand.blinds.anteType === 'each' ? ante * n : hand.blinds.anteType === 'bb' ? ante : 0);
       const mine = S.stacks[p] + myC + (hand.players[p].antePaid || 0), M = mine / orbit;
@@ -249,7 +249,8 @@
       price: '가격이 안 맞아요 — 내가 이길 확률이 본전 승률에 못 미쳐요',
       icm: '지면 탈락이에요 — 상대 칩이 더 많아서, 아슬아슬한 승부라면 상금을 생각해 접는 게 나아요',
       range: '상대가 친 걸 보면(레이즈, 큰 베팅, 계속된 베팅) 강한 패일 가능성이 높아졌어요',
-      none: '사실 접을 이유가 약했어요 — 가격도 맞고, 상금 부담도 이 차이를 뒤집을 만큼은 아니에요',
+      none: '지금 보니 접을 이유가 약했어요',
+      enter: '먼저 들어가기엔 약한 패예요',
       w1: '이미 낸 칩이 아까워서, 더 잃기 전에 그만둬요',
       w2: '내 카드 두 장이 약해 보여요(상대가 무슨 패일지는 생각하지 않음)',
     };
@@ -265,13 +266,15 @@
     else if (j.type === 'icmHold') { key = 'icm'; why = `칩으로는 콜이 나아요(이길 확률 ${eTxt}, 본전 승률 ${pct(need)}). 그래도 지면 탈락이라, 상금 부담(버블 팩터)이 얼마나 크냐에 따라 폴드도 맞을 수 있는 자리예요${j.bf ? `(이 자리 추정 ${j.bf.lo}~${j.bf.hi}, 폴드가 맞으려면 ${j.bfStar} 이상)` : ''}.`; }
     else if (scoredOver) { key = 'none'; why = `<b>이 폴드는 손해였어요.</b> 칩으로 보면 이길 확률 ${eTxt}가 본전 승률 ${pct(need)}보다 ${gap}%p 높아서 콜이 나은 자리예요.${!S.hu && j.bfStar ? ` 상금 때문에 접는 게 맞으려면 버블 팩터가 ${j.bfStar} 이상이어야 해요${j.bf ? `(이 자리 추정 ${j.bf.lo}~${j.bf.hi})` : ''}.` : elim ? ' 지면 탈락이라는 부담을 감안해도 이 차이를 뒤집기는 어려워요.' : ''}`; }
     else { key = 'range'; why = `가격만 보면 따라갈 만해요(이길 확률 ${eTxt}, 본전 승률 ${pct(need)}).${lvl} 그런데도 접는다면 이유는 하나, 상대가 친 걸 보니 강한 패일 가능성이 높다고 읽었기 때문이어야 해요.${over && j.scored === false ? ' 뒤에 베팅이 남은 결정이라 ①에서는 참고로만 봤어요.' : ''}`; }
-    // 실제 프로가 여기서 접었고 foldBasis가 있으면, 그 '결정적 계기'를 정답으로 쓴다(과다 폴드로 채점한 자리는 제외: 손해를 정답으로 만들지 않는다)
+    // 실제 프로가 여기서 접었고 foldBasis가 있으면, 그 '결정적 계기'를 정답으로 쓴다(아까운 폴드로 채점한 자리는 제외: 손해를 정답으로 만들지 않는다)
+    // 상대가 아직 벳·레이즈하지 않았는데(블라인드만) 접었으면 '상대가 친 걸 보면'은 말이 안 된다(회의 #19)
+    if ((key === 'range' || key === 'price') && !S.log.some(x => x.p === 1 - p && /^(bet|raise|allin|call)$/.test(x.act))) { key = 'enter'; why = '상대는 아직 아무것도 하지 않았어요. 블라인드를 두고 먼저 들어가기엔 약한 패라서 접은 거예요.'; }
     const fb = action && action.act === 'fold' && action.foldBasis;
     let correct = P[key];
-    if (fb && fb.trigger && key !== 'none') { correct = fb.trigger.length > 140 ? fb.trigger.slice(0, 137) + '…' : fb.trigger; why = `실제 결정적 계기: ${fb.trigger}${fb.whyNow ? ` — ${fb.whyNow}` : ''}`; }
+    if (fb && fb.trigger && key !== 'none') { correct = fb.trigger.length > 140 ? fb.trigger.slice(0, 137) + '…' : fb.trigger; why = `프로가 접은 이유예요. ${fb.trigger}${fb.whyNow ? ` ${fb.whyNow}` : ''}`; }
     // 보기마다 '왜 아닌가' 한 줄 (F-18)
     const WHY = {
-      price: m >= 0 ? `가격은 맞았어요: 이길 확률 ${eTxt}가 본전 승률 ${pct(need)}보다 높았어요.` : '가격만으로는 접을 만큼 모자라지 않았어요.',
+      price: m >= 0 ? `가격은 콜해도 되는 가격이었어요. 이길 확률 ${eTxt}가 본전 승률 ${pct(need)}보다 높았어요. 이걸 골랐다면 고칠 곳은 가격 계산이 아니라 내 승률 어림이에요.` : '가격만으로는 접을 만큼 모자라지 않았어요.',
       icm: !rp.eliminate ? '지금은 져도 탈락하지 않는 자리라, 이 이유는 맞지 않아요.' : over ? `상금 부담은 있지만, 칩으로 ${gap}%p 남는 콜을 뒤집을 만큼은 아니에요.` : '탈락 부담보다 가격이 먼저예요. 가격만으로도 접을 이유가 충분했어요.',
       range: key === 'price' ? '상대 패를 읽는 건 좋아요. 다만 여기서는 그 읽기를 넣어 셈한 이길 확률로도 가격이 안 맞아서, 가격이 더 직접적인 이유예요.' : over ? '상대가 친 걸 보고 좁힌 패들로 이미 셈했는데도 콜이 나았어요. 더 강하게 읽을 근거가 따로 있지 않다면 이유가 되기 어려워요.' : '상대 패 읽기는 이미 이길 확률에 들어 있어요.',
       none: '접을 이유가 있었어요. 위 해설을 보세요.',
@@ -279,7 +282,7 @@
       w2: '내 카드 두 장만 보면 안 돼요. 상대가 이렇게 칠 만한 패들과 가격을 같이 봐야 해요.',
     };
     // 그럴듯한 오답: 이 상황에서 성립하지 않는 근거 1개 + 흔한 실수 1개. 과다 폴드면 '상금 때문에'(탈락 자리) 또는 '상대가 강해 보여서'를 미끼로 둔다
-    const falseKeys = key === 'none' ? [elim ? 'icm' : 'range'] : ['price', 'icm', 'range'].filter(k => k !== key && !(k === 'price' && m < 0) && !(k === 'icm' && rp.eliminate));
+    const falseKeys = key === 'none' ? ['price', elim ? 'icm' : 'range'] : (key === 'enter' ? ['icm'] : ['price', 'icm', 'range']).filter(k => k !== key && !(k === 'price' && m < 0) && !(k === 'icm' && rp.eliminate));
     const h = hash(seed + 'fold');
     const wk = [falseKeys.length ? falseKeys[h % falseKeys.length] : 'w2', h % 2 ? 'w1' : 'w2'];
     if (wk[0] === wk[1]) wk[1] = wk[0] === 'w1' ? 'w2' : 'w1';
@@ -299,7 +302,7 @@
     { id: 'range', ko: '상대 레인지 — 이 액션을 할 만한 핸드들' },
     { id: 'myhand', ko: '내 핸드의 위치 — 내 레인지에서 강한 쪽인가 약한 쪽인가' },
     { id: 'price', ko: '가격 — 팟 오즈·본전 승률·실현률' },
-    { id: 'goal', ko: '목적 — 밸류·블러프·보호·폴드 에퀴티' },
+    { id: 'goal', ko: '목적 — 밸류·블러프·보호·폴드 에쿼티' },
     { id: 'plan', ko: '다음 계획 — 다음 스트리트·팟 크기 관리' },
   ];
   const P2STEP = { stack_depth: 'situation', push_fold_nash: 'situation', spr: 'situation', icm_basics: 'situation', chip_leader_pressure: 'situation', hu_position: 'situation',
@@ -317,8 +320,8 @@
   }
   function qThink(action) {
     const ps = proStep(action);
-    return { thinking: true, q: '이 결정을 만든 결정적 단계는? (정답 없음 — 내 생각을 남겨 두고 프로와 견줘 봐요)', options: STEPS.map(s => s.ko), stepIds: STEPS.map(s => s.id), answer: ps ? STEPS.findIndex(s => s.id === ps) : -1,
-      explain: ps ? `프로의 이 결정은 주로 <b>${STEPS.find(s => s.id === ps).ko.split(' — ')[0]}</b> 단계에 기대고 있어요(분석에 인용된 원리 기준).` : '이 결정에는 프로의 단계 정보가 없어요.', principles: [] };
+    return { thinking: true, q: '이 결정을 할 때 가장 크게 본 것은 무엇인가요? (정답은 없어요. ②에서 프로와 견줘 봐요)', options: STEPS.map(s => s.ko), stepIds: STEPS.map(s => s.id), answer: ps ? STEPS.findIndex(s => s.id === ps) : -1,
+      explain: ps ? `프로가 여기서 크게 본 것은 <b>${STEPS.find(s => s.id === ps).ko.split(' — ')[0]}</b>예요(해설 기준).` : '프로가 무엇을 크게 봤는지는 기록이 없어요.', principles: [] };
   }
   // Q1 (베팅을 마주했을 때): 내 실현 승률이 필요 승률보다 높은가/비슷한가/낮은가 — 폴드 판정과 같은 기준
   function qVsNeed(S, hand, p, L, seed) {
@@ -326,10 +329,10 @@
     const allin = L.toCall >= S.stacks[p] || S.stacks[o] === 0;
     const eRaw = Sim.eqVsRange(me, Sim.rangeOf(S, o), S.board, 2500), R = Sim.realizeFactor(S, p, allin), e = eRaw * R;
     const need = L.toCall / (L.pot + L.toCall), m = e - need;
-    const opts = ['본전 승률보다 확실히 높아요(+5%p 이상) → 계속할 가격', '본전 승률과 비슷해요(±5%p) → 아슬아슬한 결정', '본전 승률보다 확실히 낮아요(−5%p 이상) → 폴드할 가격'];
+    const opts = ['본전보다 확실히 높아요 → 콜할 만한 가격', '본전과 비슷해요(5%p 안쪽) → 아슬아슬한 가격', '본전보다 확실히 낮아요 → 비싼 가격'];
     const k = m > 0.05 ? 0 : m < -0.05 ? 2 : 1;
-    return { q: `상대 추정 레인지 대비 내 승률(실현률 반영)은 이 콜의 본전 승률 ${pct(need)}와 비교하면?`, options: opts, answer: k,
-      explain: `추정 레인지 대비 승률 약 ${pct(eRaw)}${R < 1 ? ` × 실현률 ${Math.round(R * 100)}%(${Sim.isIP(S, p) ? '인 포지션' : '아웃 오브 포지션'}) = ${pct(e)}` : ''} vs 본전 승률 ${pct(need)} → 차이 ${(m * 100).toFixed(1)}%p.`,
+    return { q: `상대가 들 만한 패에 내가 이길 확률은, 본전 승률 ${pct(need)}와 비교하면 어떤가요?${R < 1 ? ' (뒤에 나올 벳까지 생각해서)' : ''}`, options: opts, answer: k,
+      explain: `끝까지 가면 약 ${pct(eRaw)} 이겨요.${R < 1 ? ` 뒤에 벳이 더 남아 있어서 ${Sim.isIP(S, p) ? '조금' : '(먼저 행동하는 자리라 더)'} 깎으면 ${pct(e)}예요.` : ''} 본전은 ${pct(need)}라서 ${m > 0.05 ? '콜할 만한 가격이에요' : m < -0.05 ? '콜하기엔 비싼 가격이에요' : '아슬아슬해요'}.`,
       principles: ['pot_odds', 'equity_realization', 'range_thinking'] };
   }
 
@@ -351,7 +354,7 @@
     }
     const aggr = !!(choice && /^(raise|allin|bet)$/.test(choice.act));
     const q1 = L.toCall > 0 && !aggr ? qVsNeed(S, hand, p, L, seedQ) : qEquity(S, hand, p, seedQ);
-    const q2 = qCalc(S, hand, p, L, seedQ, opts.beliefAsked, aggr);
+    const q2 = qCalc(S, hand, p, L, seedQ, opts.beliefAsked, aggr || L.toCall > 0);   // 바로 앞 문항이 승률과 본전의 비교라, 같은 답이 나오는 콜 EV·본전 문항은 내지 않는다(회의 #19)
     const list = [];
     // 폴드할 때는 '폴드 근거' 문항이 최우선(예산이 1개만 남아도 이것부터)
     if (choice && choice.act === 'fold') list.push(action && action.foldQuiz ? Object.assign({ authored: true, fold: true }, action.foldQuiz) : qFold(S, hand, p, L, seedQ, action, opts.judge));
