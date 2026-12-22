@@ -101,7 +101,7 @@
   const NO_UNIT = '(?![\\d,.]*\\s*(?:' + CUR + '))(?![\\d,.]*\\s*[만억]?\\s*[~→-]\\s*[\\d,.]+\\s*[만억]?\\s*(?:' + CUR + '))';   // '25~30만 유로'의 앞 수도 상금
   const PRIZE = '(?<!(?:\\d위|우승|상금|페이 ?점프|차이)\\s?)';
   const num = x => parseFloat(String(x).replace(/,/g, ''));
-  const bbTxt = (v) => { const a = Math.abs(v); return (a >= 100 ? Math.round(v) : +v.toFixed(1)) + 'BB'; };
+  const bbTxt = (v) => { const a = Math.abs(v); return (a >= 100 ? Math.round(v) : Math.round(v * 10) / 10) + 'BB'; };
   // 변환한 값 바로 뒤의 '칩'과 저자가 적어 둔 BB('(32BB)', '= 32BB', ', 32BB')를 함께 먹는다
   const TAIL = '(\\s?칩(?!\\s?리더))?(?:(\\s?\\((?:약\\s?)?|\\s?=\\s?(?:약\\s?)?|,\\s?)(\\d+(?:\\.\\d+)?)\\s?BB(\\))?)?';
   function chips(s, bb) {
@@ -289,14 +289,17 @@
       const bb = h.blinds && h.blinds.bb;
       ['result', 'commentary', 'chipContextKo'].forEach(k => { if (h[k] != null) h[k] = deep(h[k], x => prose(x, bb)); });
       ['facts', 'unknowns'].forEach(k => { if (h[k] != null) h[k] = deep(h[k], x => text(x)); });
-      ['title', 'eventKo', 'stageKo', 'stage'].forEach(k => { if (typeof h[k] === 'string') h[k] = label(h[k]); });
+      ['title', 'eventKo', 'stageKo', 'stage'].forEach(k => { if (typeof h[k] === 'string') h[k] = names(label(h[k])); });
       ['firstPrize', 'payJump'].forEach(k => { if (typeof h[k] === 'string') h[k] = money(h[k]); });
     }
     if (W.PLAYER_STYLES && !W.PLAYER_STYLES.__ko) { deep(W.PLAYER_STYLES, byKey); Object.defineProperty(W.PLAYER_STYLES, '__ko', { value: true }); }
     if (W.JOURNEYS && !W.JOURNEYS.__ko) {
-      for (const j of W.JOURNEYS) { for (const k in j) if (k !== 'firstPrize') j[k] = deep(j[k], byKey, k); if (typeof j.firstPrize === 'string') j.firstPrize = money(j.firstPrize); }
+      for (const j of W.JOURNEYS) { for (const k in j) if (k !== 'firstPrize') { j[k] = deep(j[k], byKey, k); j[k] = deep(j[k], x => names(j.id === 'triton19-zang' && /[가-힣]/.test(x) ? x.replace(/애런 장\(Aaron Zang\)/g, '애런 장').replace(/(?:Aaron )?Zang(?![a-z])/g, '애런 장') : x)); } if (typeof j.firstPrize === 'string') j.firstPrize = money(j.firstPrize); }
       Object.defineProperty(W.JOURNEYS, '__ko', { value: true });
     }
   }
-  root.PokerKo = { normalizeAll, deep, polite, plain, chips, cards, lex, money, prose, text, normalizeHands, _word: word };
+  // 회의 #20: 띄어쓰기와 이름 표기를 하나로
+  const NAMES = [[/메인이벤트/g, '메인 이벤트'], [/페디야/g, '파딜랴'], [/수딧/g, '수티드']];
+  const names = s => NAMES.reduce((o, [re, to]) => (re.lastIndex = 0, o.replace(re, to)), s);
+  root.PokerKo = { names, normalizeAll, deep, polite, plain, chips, cards, lex, money, prose, text, normalizeHands, _word: word };
 })(typeof window !== 'undefined' ? window : globalThis);

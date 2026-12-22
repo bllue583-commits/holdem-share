@@ -45,7 +45,7 @@
 
   /* ---------------- formatting ---------------- */
   function trimNum(v, decimals) {
-    var s = v.toFixed(decimals);
+    var s = (Math.round(v * Math.pow(10, decimals)) / Math.pow(10, decimals)).toFixed(decimals);   // 회의 #20: 10.85가 10.8과 10.9로 갈리지 않게 다른 화면과 같은 반올림
     return s.indexOf('.') >= 0 ? s.replace(/\.?0+$/, '') : s;
   }
   function formatChips(n) {

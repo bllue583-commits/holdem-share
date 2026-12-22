@@ -88,7 +88,7 @@
   const HIGH_KO = { A: '에이스', K: '킹', Q: '퀸', J: '잭', T: '텐' };
   // other=true면 상대 패: 주어 '내'를 빼고 '손 카드'로 부른다(회의 #17 F-11). 기본은 지금처럼 '내'.
   function describe(codes, other) {
-    const MY = other ? '손 카드' : '내 카드', TOP = other ? '최고 카드' : '내 최고 카드';
+    const MY = other ? '손 카드' : '내 카드';
     const s = evaluate(codes.map(toInt)), c = category(s), name = CAT_NAMES[c];
     if (codes.length < 5) return name;
     const hole = codes.slice(0, 2), board = codes.slice(2), R = '23456789TJQKA';
@@ -101,7 +101,7 @@
     if (board.length === 5 && evaluate(board.map(toInt)) >= s) return `보드 그대로(${name}) · ${MY}는 안 쓰여요`;
     // 2차 리뷰: Q♣7♠2♠에 4♣3♣을 '4 하이'라 부르면 5장 족보(퀸 하이)와 어긋난다 → 보드 카드가 더 높으면 그렇게 밝힌다
     const bTop = board.map(x => x[0]).sort((a, b) => R.indexOf(b) - R.indexOf(a))[0], rk = r => (r === 'T' ? '10' : r);
-    if (c === 0) return R.indexOf(bTop) > R.indexOf(hi) ? `노 페어 (${HIGH_KO[bTop] || rk(bTop)} 하이 · ${TOP} ${rk(hi)})` : hiKo;
+    if (c === 0) return R.indexOf(bTop) > R.indexOf(hi) ? `노 페어 · 보드 ${rk(bTop)} 하이 · ${MY} ${rk(hi)}` : hiKo;
     if (c >= 1 && c <= 3 && !pocket && !hits) return `${hiKo} (보드 ${boardName})`;              // 페어·투페어·트리플이 모두 보드에서
     if (c === 3) return pocket ? '셋(트리플)' : '트립스(트리플)';                                   // 포켓 페어 + 보드 1장 = 셋, 보드 페어 + 내 1장 = 트립스
     if (c === 2 && boardName && (pocket || hits === 1)) {   // 내 몫은 한 페어뿐. 회의 #16: 두 페어의 숫자를 밝혀 서로 다른 투페어가 같은 이름으로 보이지 않게
@@ -215,7 +215,7 @@
         text = `${pn} 대 ${on}: 전형적인 "코인플립"이에요. 페어가 약 52~57%로 근소하게 앞서며, 오버카드 쪽은 어느 한 장만 맞춰도 역전해요.`; ids.push('coinflip');
       } else if (over === 1) {
         label = '페어 vs 오버카드 1장';
-        text = `${pn} 대 ${on}: 페어가 약 70%로 앞서요. 상대는 오버카드 한 장(아웃츠 3장)과 스트레이트/플러시 가능성에 기대야 해요.`;
+        text = `${pn} 대 ${on}: 페어가 약 70%로 앞서요. 상대는 오버카드 한 장(아웃 3장)과 스트레이트/플러시 가능성에 기대야 해요.`;
       } else {
         label = '페어 vs 언더카드 2장';
         text = `${pn} 대 ${on}: 페어가 약 80~85%로 크게 앞서요. 언더카드는 투페어 이상이나 드로우가 필요해요.`;
