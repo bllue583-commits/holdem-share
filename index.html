@@ -254,10 +254,8 @@
   .evbar i.p { left:50%; background:var(--good); } .evbar i.n { right:50%; background:var(--bad); background-image:repeating-linear-gradient(135deg, rgba(0,0,0,.35) 0 3px, transparent 3px 6px); }
   @media (max-width: 600px) {
     .evbar { display:none; }
-    .tbl th.flow, .tbl td.flow { display:none; }
-    .tbl tr.flow-row { display:table-row; }
+    .tbl th.flow, .tbl td.flow, p .flow { display:none; }
   }
-  .tbl tr.flow-row { display:none; } .tbl tr.flow-row td { padding-top:0; font-size:12px; color:var(--muted-strong); }
   /* 오른쪽 패널: 빈 상태 한 줄, 스크롤 단서는 바깥 패널 아래 여백에만 */
   #panel .idle { color:var(--muted-strong); font-size:13px; margin:0; }
   @media (min-width: 981px) { #panel { background:linear-gradient(rgba(21,29,25,0), var(--panel) 70%) 0 100% / 100% 40px no-repeat local, radial-gradient(farthest-side at 50% 100%, rgba(0,0,0,.55), transparent) 0 100% / 100% 14px no-repeat scroll, var(--panel); } }

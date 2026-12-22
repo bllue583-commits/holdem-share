@@ -647,7 +647,7 @@
     opts = opts || {};
     const p = S0.toAct, o = 1 - p;
     const start = S0.stacks[p];   // 이번 스트리트에 이미 낸 칩은 매몰 비용 — 폴드 = 0 기준과 맞춤 (회의 #2)
-    if (opt.act === 'fold') return { ev: 0, path: '즉시 폴드 — 이미 낸 칩만 잃음 (기준점 0)', resp: null };
+    if (opt.act === 'fold') return { ev: 0, path: '더 내는 칩이 없어요. 이 0을 기준으로 다른 선택과 비교해요', resp: null };
     const S = clone(S0); S.noAlt = true;
     const L = legal(S, p);
     updateRange(S, p, opt, L);
@@ -661,7 +661,7 @@
         const pa = m.mix, a = evaluateOption(S0, hand, opt, opts, true), b = evaluateOption(S0, hand, opt, opts, false);
         const main = m.mixGo ? a : b;
         const fo = r => (r.foldP != null ? r.foldP : r.resp && r.resp.act === 'fold' ? 1 : 0);   // 상대 폴드도 뽑힌 한 갈래가 아니라 기대값으로 (회의 #12)
-        return { ev: pa * a.ev + (1 - pa) * b.ev, path: `(상대가 ${Math.round(pa * 100)}% 확률로 공격, 두 갈래 평균) ` + main.path, resp: main.resp, mix: pa, foldP: pa * fo(a) + (1 - pa) * fo(b) };
+        return { ev: pa * a.ev + (1 - pa) * b.ev, path: `(상대가 ${Math.round(pa * 100)}%쯤 공격한다고 보고 평균 낸 값) ` + main.path, resp: main.resp, mix: pa, foldP: pa * fo(a) + (1 - pa) * fo(b) };
       }
       resp = resp || m;
       path += `상대 ${({ fold: '폴드', check: '체크', call: '콜', bet: '벳', raise: '레이즈', allin: '올인' })[m.act]}${m.to ? ' ' + bbS(S, m.to) : ''}`;
@@ -674,7 +674,7 @@
         const need = L2.toCall / (L2.pot + L2.toCall);
         const R2 = realizeFactor(S, p, L2.toCall >= S.stacks[p] || S.stacks[o] === 0);   // ① judge와 같은 규칙: e·R ≥ 본전 (회의 #12 Q1)
         const r = eq * R2 >= need ? { act: 'call', to: L2.maxC } : { act: 'fold', to: 0 };
-        path += ` → 나 ${r.act === 'call' ? '콜' : '폴드'}(승률 ${(eq * 100).toFixed(0)}%${R2 < 1 ? ` × 실현률 ${Math.round(R2 * 100)}%` : ''} vs 본전 ${(need * 100).toFixed(0)}%)`;
+        path += ` → 나는 ${r.act === 'call' ? '콜' : '폴드'}(승률 ${(eq * 100).toFixed(0)}%${R2 < 1 ? ` × 실현률 ${Math.round(R2 * 100)}%` : ''} · 본전 ${(need * 100).toFixed(0)}%)`;
         apply(S, p, r);
       }
     }
@@ -691,7 +691,7 @@
       //   (콜이 라운드를 닫으면 S.street는 이미 다음 스트리트다). 이렇게 하면 라운드를 닫는 콜의 EV = (팟+콜)·(e·R − 본전)이 되어 ①과 부호가 같다.
       const Rz = (S.needShowdown || S.stacks[0] === 0 || S.stacks[1] === 0) ? 1 : realizeFactor(S0, p, false);
       ev = Rz * eq * total - invested;
-      path += `${path ? ' → ' : ''}${Rz < 1 ? '남은 베팅 감안' : '쇼다운 가정'}: 승률 ${(eq * 100).toFixed(1)}%${Rz < 1 ? ` × 실현률 ${Math.round(Rz * 100)}%` : ''} × 팟 ${bbS(S, total)} − 투입 ${bbS(S, invested)}`;
+      path += `${path ? ' → ' : ''}${Rz < 1 ? '남은 베팅까지 어림하면' : '이대로 끝까지 가면'}: 승률 ${(eq * 100).toFixed(1)}%${Rz < 1 ? ` × 실현률 ${Math.round(Rz * 100)}%` : ''} × 팟 ${bbS(S, total)} − 내가 낸 칩 ${bbS(S, invested)}`;
     }
     return { ev, path, resp };
   }
@@ -719,7 +719,7 @@
   function evaluateOptionFP(S0, hand, opt, samples) {
     samples = samples || 6;
     const p = S0.toAct, o = 1 - p;
-    if (opt.act === 'fold') return { ev: 0, evs: new Array(samples).fill(0), path: '즉시 폴드 — 기준점 0', modelFolds: 0 };
+    if (opt.act === 'fold') return { ev: 0, evs: new Array(samples).fill(0), path: '더 내는 칩이 없어요. 이 0을 기준으로 다른 선택과 비교해요', modelFolds: 0 };
     const fpHand = Object.assign({}, hand, { players: hand.players.map((pl, i) => (i === o ? Object.assign({}, pl, { cards: null }) : pl)) });
     const me = cardsOf(S0, hand, p), dead = me.concat(S0.board);
     // 선택지끼리 같은 상대 패 표본을 쓴다(공통 난수) — 선택지 간 EV 차이의 잡음을 줄이고 쌍체 비교가 가능해진다
@@ -736,7 +736,7 @@
   }
 
   // 에퀴티 실현률: 올인·리버는 100%, 그 외엔 포지션/스트리트에 따라 덜 실현 (표준 근사치)
-  const bbS = (S, n) => { const v = n / S.bb; return (Math.abs(v) >= 100 ? Math.round(v) : +v.toFixed(1)) + 'BB'; };
+  const bbS = (S, n) => { const v = n / S.bb; return (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10) + 'BB'; };
   // ---------- 승률이 어떻게 나왔는지 풀어 보여 주기 (회의 #5) ----------
   // 내 패 두 장이 보드와 만나 무엇이 됐는지: strong(투페어 이상) / over·top / mid·weak / ahigh·none, 그리고 드로우 아웃 수
   const RV = '23456789TJQKA', rkv = c => RV.indexOf(c[0]) + 2;

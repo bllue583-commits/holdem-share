@@ -4,6 +4,7 @@
   const E = window.PokerEngine, UI = window.PokerUI, Sim = window.PokerSim;
   // 회의 #17(Gemini 2차 리뷰): 대회 해설을 화면 말투(해요체)·단위(BB)·카드 기호로 한 번에 맞춘다(ko.js). 데이터 파일은 그대로.
   if (window.PokerKo) try { window.PokerKo.normalizeAll(window); } catch (e) { console.error('ko normalize', e); }
+  if (window.PokerEasy) HANDS.forEach(h => { if (typeof h.title === 'string') h.title = PokerEasy.tidy(h.title); });   // 목록에 뜨는 제목도 같은 규칙으로 (회의 #20)
   const $ = (s, el) => (el || document).querySelector(s);
   const fmt = n => UI.formatAmt(n);            // 금액은 BB로 (회의 #5). 칩 그대로는 chipsF
   const chipsF = n => UI.formatChips(n);
@@ -43,7 +44,7 @@
     const st = (window.PLAYER_STYLES || {})[name];
     if (!st) return '';
     const ps = playerSteps(name);
-    return `<details class="style-card"><summary>🎭 ${name} — <b>${esc(st.styleKo)}</b></summary><p>${esc(st.summary)}</p>${ps.n >= 5 ? `<div class="profile mini">${radarSVG([{ d: ps, cls: 'pro', name }], 170)}<p class="small muted">데이터 속 ${name}의 결정 ${ps.n}개가 인용한 원리로 본 사고 과정 분포 — 주로 <b>${STEP_SHORT[ps.v.indexOf(Math.max(...ps.v))]}</b></p></div>` : ''}${(st.tendencies || []).length ? `<ul>${st.tendencies.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${st.achievements ? `<p class="small muted">${esc(st.achievements)}</p>` : ''}</details>`;
+    return `<details class="style-card"><summary>🎭 ${name} — <b>${esc(PokerEasy.tidy(st.styleKo))}</b></summary><p>${esc(PokerEasy.tidy(st.summary))}</p>${ps.n >= 5 ? `<div class="profile mini">${radarSVG([{ d: ps, cls: 'pro', name }], 170)}<p class="small muted">데이터 속 ${name}의 결정 ${ps.n}개가 인용한 원리로 본 사고 과정 분포 — 주로 <b>${STEP_SHORT[ps.v.indexOf(Math.max(...ps.v))]}</b></p></div>` : ''}${(st.tendencies || []).length ? `<ul>${st.tendencies.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${st.achievements ? `<p class="small muted">${esc(st.achievements)}</p>` : ''}</details>`;
   }
   // 기록 해설의 본전 승률이 이 판의 팟과 2%p 넘게 어긋나면 해설의 숫자 대신 앱의 계산을 보여 준다(회의 #19, 콜 해설 56건)
   function mathText(a, L) {
@@ -233,8 +234,8 @@
     if (played.size < INTRO_N) {
       const ld = ladderState(), n = played.size;
       $('#home').innerHTML = `<div class="hero home-first"><h2>헤즈업 교본</h2>
-        <p class="home-one">실제 대회 판을 프로와 같은 자리에서 쳐 보고, 내 생각과 프로의 생각을 견줘 봐요.</p>
-        <p class="ladder-one">🪜 지금 연습 · <b>${ld.i + 1}칸 ${ld.rung.name}</b> — “${ld.rung.q}”</p>
+        <p class="home-one">실제 대회 판을 프로와 같은 자리에서 쳐 보고, 내 생각과 프로의 생각을 비교해 봐요.</p>
+        <p class="ladder-one">🪜 지금 연습 중 · <b>${ld.i + 1}단계 ${ld.rung.name}</b> — “${ld.rung.q}”</p>
         <button class="pk-btn raise big home-go" id="start-random">${n ? `▶ 이어서 하기 <small>첫 ${INTRO_N}판 중 ${n + 1}번째</small>` : '▶ 첫 판 시작'}</button>
         <p class="small muted">처음 ${INTRO_N}판은 상대의 올인에 콜할지 접을지만 정해요. 그다음부터는 플랍·턴·리버도 직접 쳐요.</p>
         <div id="coach-box"></div></div>`;
@@ -257,17 +258,17 @@
         let D = 0, Z = 0, V = 0; K.forEach(l => { const T = l.ctx.potBB + l.ctx.callBB, e = l.judge.e; D += e * T - l.ctx.callBB; Z += l.res * T - l.ctx.callBB; V += T * T * e * (1 - e); });
         const X = 1.64 * Math.sqrt(V), sg = v => (Math.round(Math.abs(v)) === 0 ? '' : v > 0 ? '+' : '−') + Math.abs(v).toFixed(0) + 'BB';   // F-09: ±0BB 없이
         return `<div class="stats"><div>올인 콜 ${K.length}번의 결과<b>${sg(Z)}</b></div><div>결정으로 번 몫<b>${sg(D)}</b></div><div>운의 몫<b>${sg(Z - D)}</b></div></div>
-          <p class="small muted">결과 = 결정의 몫 + 운의 몫이에요(칩 기준). ${K.length}번이면 운만으로 ±${X.toFixed(0)}BB쯤 오르내리는 건 흔해요. ${Math.abs(D) < X ? '결정의 몫이 아직 운과 구별되지 않아요.' : '결정의 몫이 운의 폭을 넘어섰어요.'} 운의 몫은 판이 쌓일수록 0 쪽으로 돌아가고, 결정의 몫은 쌓여요. 리버 콜은 승률 어림이 거칠어서 넣지 않았어요.</p>`; })()}
+          <p class="small muted">결과 = 결정의 몫 + 운의 몫이에요(칩 기준). ${K.length}번이면 운만으로 ±${X.toFixed(0)}BB쯤 오르내리는 건 흔해요. ${Math.abs(D) < X ? '결정의 몫이 아직 운과 구별되지 않아요.' : '결정의 몫이 운의 폭을 넘어섰어요.'} 운의 몫은 판이 쌓일수록 0 쪽으로 돌아가고, 결정의 몫은 쌓여요. 리버 콜은 승률 계산이 거칠어서 넣지 않았어요.</p>`; })()}
       ${(() => { const B = window.TRAINER_LOG.filter(l => l.belief); if (!B.length) return ''; const pr = B.filter(l => l.belief.price.ok).length, fast = B.filter(l => l.belief.price.ok && l.belief.price.inTime).length, C = B.filter(l => l.belief.coherent != null), co = C.filter(l => l.belief.coherent).length, R = B.filter(l => !l.belief.hint && l.judge && l.judge.eRaw != null && l.street !== 'river');
         // 회의 #11 P10: 브라이어는 스트리트 구성이 값을 정하고 30개로는 실력을 가르지 못한다(구분에 71~342개 필요). 방향은 15개면 ±3~4%p로 잡힌다.
         // 열린 끝 칸('80% 이상' 등)의 적중은 치우침 0으로 세고, 리버는 블러프 가정에 따라 값이 움직여 뺀다. 숫자 대신 말로, 5%p 이상일 때만.
         const bias = R.length ? R.reduce((n, l) => n + (readHit(l) && readOpen(l) ? 0 : l.belief.q - l.judge.eRaw), 0) / R.length : 0;
         const dir = R.length < 15 ? `모으는 중 ${R.length}/15` : bias >= 0.05 ? '높게 보는 편' : bias <= -0.05 ? '낮게 보는 편' : '치우침 없음';
-        return `<div class="stats"><div>본전 계산<b>${pr}/${B.length}</b><small> 그중 5초 안 ${fast}</small></div><div>적은 승률대로 행동<b>${co}/${C.length}</b></div><div>내 승률 어림 <small>리버 빼고</small><b>${dir}</b></div></div>
-        <p class="small muted">승률 어림은 내가 적은 승률이 앱의 계산보다 늘 높거나 낮은지를 봐요. ${R.length >= 15 && bias >= 0.05 ? '내 패를 조금 좋게 보는 편이에요. 상대가 강하게 칠 때 한 칸 낮춰 적어 보세요.' : R.length >= 15 && bias <= -0.05 ? '내 패를 조금 나쁘게 보는 편이에요. 값이 쌀 때 한 칸 높여 적어 보세요.' : '한 판 한 판의 맞고 틀림보다 어느 쪽으로 치우치는지가 고칠 거리예요.'}</p>`; })()}
+        return `<div class="stats"><div>본전 승률 계산<b>${pr}/${B.length}</b><small> 5초 이내 ${fast}</small></div><div>예상한 승률대로 선택<b>${co}/${C.length}</b></div><div>승률 예측 성향 <small>(리버 제외)</small><b>${dir}</b></div></div>
+        <p class="small muted">승률 예측 성향은 내가 예상한 승률이 앱의 계산보다 늘 높거나 낮은지를 봐요. ${R.length >= 15 && bias >= 0.05 ? '내 패를 조금 좋게 보는 편이에요. 상대가 강하게 칠 때 한 칸 낮춰 골라 보세요.' : R.length >= 15 && bias <= -0.05 ? '내 패를 조금 나쁘게 보는 편이에요. 값이 쌀 때 한 칸 높여 골라 보세요.' : '한 판 한 판의 맞고 틀림보다 어느 쪽으로 치우치는지가 고칠 거리예요.'}</p>`; })()}
       ${profileBlock()}
-      <div class="stats"><div>플레이한 핸드<b>${played.size}</b></div><div>프로와 일치율(보조)<b>${matches.length ? Math.round(agree / matches.length * 100) + '%' : '-'}</b></div><div>아직 안 쳐 본 핸드<b>${H.filter(h => !played.has(h.id)).length}</b></div></div>
-      <div class="hist-entry">${syncNote()}<button class="pk-btn" id="open-hist">📒 내 기록 복기${window.TRAINER_LOG.length ? ` <small>${window.PlayStore ? PlayStore.groups(window.TRAINER_LOG).size + '판' : ''}</small>` : ''}</button></div>
+      <div class="stats"><div>플레이한 핸드 <small>(다시 친 판은 한 번만)</small><b>${played.size}</b></div><div>프로와 일치율(보조)<b>${matches.length ? Math.round(agree / matches.length * 100) + '%' : '-'}</b></div><div>아직 안 쳐 본 핸드<b>${H.filter(h => !played.has(h.id)).length}</b></div></div>
+      <div class="hist-entry">${syncNote()}<button class="pk-btn" id="open-hist">📒 내 기록 복기${window.TRAINER_LOG.length ? ` <small>${window.PlayStore ? PlayStore.groups(window.TRAINER_LOG).size + '판' + (PlayStore.groups(window.TRAINER_LOG).size > played.size ? ' (다시 친 판 포함)' : '') : ''}</small>` : ''}</button></div>
       </div>`;
     renderCoach();
     // 회의 #14 B9·A7: 상대 패 고르기의 홈 누적 문장은 판 수와 상관없이 보이지 않는다(기록은 그대로 쌓인다)
@@ -283,7 +284,7 @@
         const hs = journeyHands(j.id), folds = hs.filter(heroFolded).length, done = hs.filter(x => played.has(x.id)).length;
         return `<article class="jcard" data-journey="${esc(j.id)}"><div class="hc-top"><span class="hc-year">${j.year}</span><span class="small muted">${done}/${hs.length}</span></div>
         <h3>${esc(j.titleKo || j.champion)}</h3><p class="muted small">${esc(j.eventKo || j.event)}${j.firstPrize ? ' · 우승 ' + esc(j.firstPrize) : ''}</p>
-        ${chartSVG(j, -1, true)}<p class="small">핵심 장면 ${hs.length}개 · 폴드 결정 ${folds}개 포함</p></article>`; }).join(''); };
+        ${chartSVG(j, -1, true)}<p class="small">핵심 장면 ${hs.length}개${folds ? ` · 폴드 결정 ${folds}개 포함` : ''}</p></article>`; }).join(''); };
     { const d = jbox.querySelector('details'); if (d) { d.ontoggle = () => { if (d.open) jRender(); }; if (d.open) jRender(); } }
     // 회의 #14 7a: 라이브러리 1,375장은 <details>를 펼칠 때 그린다. 계정 기록과 합친 뒤 다시 그릴 때는 펼쳐져 있을 때만 새로 그린다
     const lib = $('#view-list details.library'), list = $('#hand-list');
@@ -334,7 +335,7 @@
   }
   function profileBlock() {
     const L = window.TRAINER_LOG.filter(l => l.thinkStep);
-    if (L.length < 3) return (qLevel() === 'basic' ? '' : `<p class="small muted">🧠 결정할 때 가장 크게 본 것을 ${3 - L.length}번 더 고르면, 프로와 비교한 그림이 여기에 나와요.</p>`);
+    if (L.length < 3) return (qLevel() === 'basic' ? '' : `<p class="small muted">🧠 결정할 때 가장 중요하게 본 기준을 ${3 - L.length}번 더 고르면, 프로와 비교한 그림이 여기에 나와요.</p>`);
     const me = stepDist(L.map(l => l.thinkStep)), pro = stepDist(L.filter(l => l.proStep).map(l => l.proStep));
     const top = d => STEP_SHORT[d.v.indexOf(Math.max(...d.v))];
     return `<div class="profile"><div>${radarSVG([{ d: pro, cls: 'pro', name: '같은 결정에서 프로' }, { d: me, cls: 'me', name: '나' }])}</div>
@@ -376,9 +377,9 @@
     if (need) R.push(['가격', `${Math.round(need * 100)}%만 이기면 본전이에요${b && b.price ? (b.price.ok ? ' · 가격 문제 맞힘' : ' · 가격 문제 틀림') : ''}`]);
     else if (d.fstar) R.push(['가격', `블러프라면 상대가 10번에 ${Math.max(1, Math.round(d.fstar * 10))}번 넘게 접어야 본전이에요`]);
     if (k && k.sel) R.push(['상대 패', `${k.sel.map(x => GSHORT[x] || x).join(', ')}로 봤어요${seen && k.actual ? ` → 실제는 ${GSHORT[k.actual] || k.actual} (${k.hit ? '고른 묶음 안' : '밖'})` : ''}`]);
-    if (b) R.push(['내가 적은 승률', `${b.qText || Math.round(b.q * 100) + '%'}${b.hint ? ' (힌트 봄)' : ''}${mismatchKo(d)}`]);
+    if (b) R.push(['내가 예상한 승률', `${b.qText || Math.round(b.q * 100) + '%'}${b.hint ? ' (힌트 봄)' : ''}${mismatchKo(d)}`]);
     const me = STEP_KO(d.thinkStep), pro = STEP_KO(d.proStep);
-    if (me || (seen && pro)) R.push(['가장 크게 본 것', [me ? `나는 <b>${esc(me)}</b>` : '', seen && pro ? `프로는 <b>${esc(pro)}</b>` : ''].filter(Boolean).join(' · ')]);   // 입문에서는 묻지 않으므로 '안 고름'이라고 적지 않는다(회의 #19)
+    if (me || (seen && pro)) R.push(['가장 중요하게 본 기준', [me ? `나는 <b>${esc(me)}</b>` : '', seen && pro ? `프로는 <b>${esc(pro)}</b>` : ''].filter(Boolean).join(' · ')]);   // 입문에서는 묻지 않으므로 '안 고름'이라고 적지 않는다(회의 #19)
     R.push(['선택', `나 <b>${actTxt(d, d.my)}</b>${d.pro ? (seen ? ` · 프로 <b>${actTxt(d, d.pro)}</b>${d.match ? ' (같음)' : ''}` : ' · 프로의 선택은 ②를 보면 나와요') : d.branchedBefore ? ' · 대회와 달라진 뒤' : ''}`]);
     if (j && HJ[j.type]) R.push(['채점', `${HJ[j.type][0]}${j.lossBB ? ` −${j.lossBB}BB` : ''}${j.e != null ? ` <small>이길 확률 추정 ${band(j.e)}</small>` : ''}`, HJ[j.type][1]]);
     return R;
@@ -420,7 +421,7 @@
     const nDec = window.TRAINER_LOG.length, keySteps = window.TRAINER_LOG.filter(l => l.thinkStep).length;
     const F = [['all', `전체 ${all.length}`], ['bad', `아쉬움 있던 판 ${all.filter(bad).length}`], ['fold', `내가 접은 판 ${all.filter(fold).length}`]];
     $('#hist').innerHTML = `<div class="hero"><p class="small"><a href="#" id="h-back">← 홈</a></p><h2>📒 내 기록 복기</h2>
-      <p class="muted">${all.length}판 · 결정 ${nDec}개 · 가장 크게 본 것을 고른 결정 ${keySteps}개. 그때 어떤 순서로 생각했는지 다시 봐요: 가격 → 상대 패 → 내 읽기 → 결정의 열쇠 → 선택 → 판정.</p>
+      <p class="muted">${all.length}판 · 결정 ${nDec}개 · 가장 중요하게 본 기준을 고른 결정 ${keySteps}개. 그때 어떤 순서로 생각했는지 다시 봐요: 가격 → 상대 패 → 내 읽기 → 결정의 열쇠 → 선택 → 판정.</p>
       ${syncNote()}
       <div class="hp-filter" role="group" aria-label="기록 거르기">${F.map(f => `<button class="pk-btn${HIST.filter === f[0] ? ' on' : ''}" data-hf="${f[0]}" aria-pressed="${HIST.filter === f[0]}">${f[1]}</button>`).join('')}</div>
       <div class="actions"><button class="pk-btn" id="h-json">⤓ 전체 기록 복사(JSON)</button></div>
@@ -467,7 +468,7 @@
     $('#view-game').hidden = true; $('#view-hist').hidden = true; $('#view-list').hidden = false;
     $('#home').innerHTML = `<div class="hero jview"><p class="small"><a href="#" id="j-back">← 홈</a></p><h2>${esc(j.titleKo || j.champion)}</h2>
       <p class="muted">${esc(j.eventKo || j.event)} · ${j.entrants ? esc(j.entrants) + '명 참가 · ' : ''}${j.firstPrize ? '우승 상금 ' + esc(j.firstPrize) : ''}</p>
-      <p class="jsum">${esc(j.summaryKo || j.facts || '')}</p>
+      <p class="jsum">${esc(window.PokerEasy ? PokerEasy.tidy(j.summaryKo || j.facts || '') : j.summaryKo || j.facts || '')}</p>
       ${chartSVG(j, next, false)}
       <p class="small muted">● 회색 = 아직 안 본 장면(결과 비공개), ● 금색 = 플레이한 장면, ● 파란색 = 폴드한 장면. 점을 누르면 그 장면부터 시작해요.</p>
       <ol class="jsteps">${hs.map((h, k) => { const seen = seen2.has(h.id); return `<li class="${k === next ? 'cur' : ''} ${seen ? 'done' : ''}" data-jstep="${k}"><b>${esc(h.stageKo || h.stage)}</b> · ${esc(seen ? h.title : `장면 ${k + 1}`)} ${seen && heroFolded(h) ? '<span class="badge pro">폴드</span>' : ''}${seen ? ' ✔' : ''}${seen ? `<br><span class="small muted">${esc(h.chipContextKo || '')}</span>` : ''}</li>`; }).join('')}</ol>
@@ -687,12 +688,12 @@
     // 다 받은 뒤에 내 카드(②에서는 상대 카드도)를 연다
     if (!still()) { const turn = []; [side, 1 - side].forEach(p => { if (p === side || pass > 1) seatEl(p).querySelectorAll('.pk-hole .pk-card:not(.unknown)').forEach(c => turn.push(c)); });
       for (const c of turn) { UI.flip(c); await sleep(130); } await sleep(380); if (tok !== G.token) return; }
-    const ring = told === 'table' ? '' : ringHTML(h, side, false).html, hint = '<div class="readbar" aria-hidden="true"><i></i></div><p class="small muted">읽을 시간을 드려요. 탭하면 바로 시작해요.</p>';
+    const ring = told === 'table' ? '' : ringHTML(h, side, false).html, hint = '<div class="readbar" aria-hidden="true"><i></i></div><p class="small muted">준비되면 여기를 탭하세요. 그대로 둬도 곧 시작해요.</p>';
     // 회의 #14 제안 4: 연출(PACE·서사·딜)은 그대로 두고, 4번째 판부터 소개 글만 한 줄로 줄인다. readWait는 글 길이를 따르므로 대기도 같이 준다(하한 4초)
     const brief = handsDone(h.id) >= 3, me = esc(h.players[side].name);
     if (pass === 1) setPanel(brief ? `<div class="intro brief"><h3>${PASS_KO[1]}</h3>${ring}<p>이번 판에서 나는 <b>${me}</b> 선수예요. 올인이나 플랍 뒤의 벳을 받으면 <b>가격과 내 승률</b>을 먼저 물어볼게요. 그 밖에는 바로 골라요.</p>${hint}</div>`
-      : `<div class="intro"><h3>${PASS_KO[1]}</h3>${ring}<p>이번 판에서 나는 <b>${me}</b> 선수예요. 상대가 올인하면 바로 고르지 말고, <b>본전이 되려면 몇 % 이겨야 하는지 → 상대가 무슨 패일지 → 내가 몇 % 이길지</b>를 차례로 생각해 봐요. 그다음에 콜할지 접을지 골라요.</p><p class="small muted">막막하면 내 카드를 눌러 보세요. 실제 대회와 다르게 치면 그때부터는 컴퓨터가 상대를 맡아요.</p>${hint}</div>`);
-    if (pass === 2) setPanel(brief ? `<div class="intro brief"><h3>${PASS_KO[2]}</h3>${ring}<p>이번엔 실제 대회 그대로 따라가요. 프로가 <b>무엇을, 왜</b> 골랐는지 내 생각과 견줘 봐요.</p>${hint}</div>`
+      : `<div class="intro"><h3>${PASS_KO[1]}</h3>${ring}<p>이번 판에서 나는 <b>${me}</b> 선수예요. 상대가 올인하면 바로 고르지 말고, <b>손해 보지 않으려면 최소 몇 % 이겨야 하는지(본전 승률) → 상대가 무슨 패일지 → 내가 몇 % 이길지</b>를 차례로 생각해 봐요. 그다음에 콜할지 접을지 골라요.</p><p class="small muted">막막하면 내 카드를 눌러 보세요. 실제 대회와 다르게 치면 그때부터는 컴퓨터가 상대를 맡아요.</p>${hint}</div>`);
+    if (pass === 2) setPanel(brief ? `<div class="intro brief"><h3>${PASS_KO[2]}</h3>${ring}<p>이번엔 실제 대회 그대로 따라가요. 프로가 <b>무엇을, 왜</b> 골랐는지 내 생각과 비교해 봐요.</p>${hint}</div>`
       : `<div class="intro"><h3>${PASS_KO[2]}</h3>${ring}<p>이번에는 실제 대회에서 벌어진 그대로 따라가 봐요. 상대 패도 펼쳐 놓았어요. 결정마다 프로가 <b>무엇을, 왜</b> 골랐는지 봐요. 프로의 선택이 꼭 정답은 아니니, 내 생각과 어디서 갈렸는지를 보면 돼요.</p>${hint}</div>`);
     await readWait(tok, ($('#panel .intro') || {}).innerText);
     if (tok !== G.token) return;
@@ -819,8 +820,7 @@
     const mine = S.stacks[side] + S.committed[side], theirs = S.stacks[o] + S.committed[o];
     const nm = h.players[o].name, f1 = x => (x / bb).toFixed(1);
     // 뻔한 말(지면 탈락)은 빼고, 실제로 오갈 수 있는 칩(유효 스택)만 짚는다 (사용자 피드백)
-    const eff = Math.min(mine, theirs), covers = mine === theirs ? '' : ` 이 판에서 실제로 오갈 수 있는 칩은 ${mine > theirs ? '상대' : '내'} 스택인 ${f1(eff)}BB까지예요(유효 스택).`;
-    return `내 칩은 ${f1(mine)}BB, 상대(${nm})는 ${f1(theirs)}BB예요.${covers}`;
+    return `내 칩 ${f1(mine)}BB · 상대(${nm}) ${f1(theirs)}BB (유효 스택 ${f1(Math.min(mine, theirs))}BB)`;   // 회의 #20: 한 줄로. 뜻은 용어 설명(점선)에서
   }
 
   // ---------- main loop ----------
@@ -966,16 +966,12 @@
   function priceSteps(PX, scaffold) {
     if (scaffold === 0) return '<p class="small muted">막대의 두 숫자로 직접 풀어 보세요.</p>';
     const from = PX.parts.map(p => `${p[0]} ${n1(p[1])}`).join(' + ');
-    const potL = `팟에 <b>${PX.pot}BB</b>가 있어요. <small>${from}${PX.excess ? ` · 상대가 더 낸 ${PX.excess}BB는 내 스택을 넘어서 돌려받아요` : ''}</small>`;
-    const callL = PX.capped ? `콜하려면 내 남은 칩 전부, <b>${PX.call}BB</b>를 내요.` : `콜하려면 <b>${PX.call}BB</b>를 더 내요.`;
-    const li = [potL, callL];
-    // 회의 #19: 등식 네 줄 대신 '내가 낸 몫'이라는 뜻을 먼저 말하고, 절반·4분의 1을 어림의 손잡이로 준다(사용자가 가장 오래 막힌 문항)
-    if (scaffold === 2) li.push(`그러면 팟은 <b>${PX.total}BB</b>가 돼요. 이 중 내가 낸 <b>${PX.call}BB</b>의 비율이 곧 본전 승률이에요.`,
-      `${PX.total}의 절반은 ${n1(PX.total / 2)}, 4분의 1은 ${n1(PX.total / 4)}예요. ${PX.call}${eunNum(PX.call)} 어디쯤일까요?`);
-    else li.push('콜한 뒤의 팟에서 내가 낸 칩은 몇 %일까요? 그 비율이 본전 승률이에요.');
-    return `<ol class="small price-steps">${li.map(x => `<li>${x}</li>`).join('')}</ol>`;
+    // 회의 #20: 줄글 대신 숫자 한 줄. 팟이 어디서 왔는지(회의 #16)는 작은 글씨로 남긴다
+    const sum = `<p class="price-line"><b>팟 ${PX.pot}BB</b> · <b>내 콜 ${PX.call}BB</b>${PX.capped ? '(남은 칩 전부)' : ''} → 콜한 뒤 팟 <b>${PX.total}BB</b></p>`;
+    const src = `<p class="small muted">팟 = ${from}${PX.excess ? ` · 상대가 더 낸 ${PX.excess}BB는 내 스택을 넘어서 돌려받아요` : ''}</p>`;
+    const ask = scaffold === 2 ? `<p class="small">본전 승률 = 내 콜 / 콜한 뒤 팟 = <b>${PX.call} / ${PX.total}</b>. 어림 잣대: ${PX.total}의 1/2은 ${n1(PX.total / 2)}, 1/4은 ${n1(PX.total / 4)}</p>` : '<p class="small">내 콜은 콜한 뒤 팟의 몇 %일까요?</p>';
+    return `<div class="price-steps">${sum}${src}${ask}</div>`;
   }
-  const eunNum = v => (/[013678]$/.test(String(v)) ? '은' : '는');   // 숫자를 읽는 끝소리에 맞춘 조사
   // 화면에 보이는 두 수를 나눈 값이 본전 %와 1 어긋날 때(반올림)만 붙이는 말
   const roundNote = (call, total, need) => (Math.round(100 * call / total) !== pc100(need) ? ' (BB를 반올림해서 1%쯤 차이 나요)' : '');
   const n1 = v => String(+(+v).toFixed(1));   // 회의 #17 F-08: 식 안에서는 100BB 이상도 소수 한 자리
@@ -989,10 +985,10 @@
   // ---------- 생각의 사다리 (회의 #9) ----------
   // 가치 판단(가격) 위에 질문을 한 칸씩 쌓는다. '운이었나?'는 칸이 아니라 모든 칸에 붙는 레일.
   const RUNGS = [
-    { name: '가격', q: '본전이 되려면 몇 %는 이겨야 하지?', how: '내 콜을 콜한 뒤 팟으로 나눠 본전 승률을 구해요' },
+    { name: '가격', q: '콜해서 손해 보지 않으려면 최소 몇 % 이겨야 하지?', how: '내 콜을 콜한 뒤 팟으로 나눠 본전 승률을 구해요' },
     { name: '상대 패', q: '상대는 이렇게 칠 때 어떤 패들을 들고 있을까?', how: '상대가 친 걸 보고 패를 좁혀서, 그 패들에 내가 몇 % 이길지 어림해요' },
     { name: '앞날', q: '뒤에 벳이 더 나와도 이 패로 버틸 수 있을까?', how: '턴·리버에 나올 벳까지 생각해요' },
-    { name: '선택지', q: '콜 말고 레이즈나 폴드는 어땠을까? 내가 먼저 칠 땐, 벳하면 더 약한 패가 콜해 줄까, 더 좋은 패가 접어 줄까?', how: '콜·레이즈·폴드를 견줘요. 먼저 칠 땐 밸류인지 블러프인지 정해요' }];
+    { name: '선택지', q: '콜 말고 레이즈나 폴드는 어땠을까? 내가 먼저 칠 땐, 벳하면 더 약한 패가 콜해 줄까, 더 좋은 패가 접어 줄까?', how: '콜·레이즈·폴드를 비교해요. 먼저 칠 땐 밸류인지 블러프인지 정해요' }];
   const LADDER = { win: 15, min: 10, price: 0.8, read: 0.7, coherent: 0.8, future: 5, down: 0.6 };
   // 회의 #11 P1·P2: 통과한 칸과 2칸을 통과한 시점을 기억한다. 올림은 문턱 이상일 때, 내림은 down(0.6) 미만으로 떨어질 때만 —
   // 매 결정 다시 계산하면 문턱 근처 학습자가 오르내리며 축하를 여러 번 본다(p=0.8에서 60문항에 평균 2.7번 → 이력으로 약 1번).
@@ -1032,12 +1028,12 @@
     const pass = [p0, r0, F >= LADDER.future];
     let i = 0; while (i < 3 && pass[i]) i++;
     const P100 = v => Math.round(v * 100);
-    const pOk = P.filter(l => l.belief.price.ok).length, rOk = R.filter(readHit).length, goal = (a, v) => (a.length < LADDER.min ? `${LADDER.min}번을 채우고 ${P100(v)}%를 넘으면 다음 칸이에요.` : `${P100(v)}%를 넘으면 다음 칸이에요.`);
+    const pOk = P.filter(l => l.belief.price.ok).length, rOk = R.filter(readHit).length, goal = (a, v) => (a.length < LADDER.min ? `${LADDER.min}번을 채우고 ${P100(v)}%를 넘으면 다음 단계예요.` : `${P100(v)}%를 넘으면 다음 단계예요.`);
     const prog = [`최근 가격 문제 ${P.length}번 중 ${pOk}번 맞혔어요. ${goal(P, LADDER.price)}`,
-      `${R.length ? `최근 승률 어림 ${R.length}번 중 ${rOk}번이 앱의 계산과 비슷했어요. ` : ''}${goal(R, LADDER.read)}${C.length && co < LADDER.coherent ? ` 적은 승률대로 행동한 건 ${C.length}번 중 ${C.filter(l => l.belief.coherent).length}번이에요.` : ''}`,
+      `${R.length ? `최근 승률 예측 ${R.length}번 중 ${rOk}번이 앱의 계산과 비슷했어요. ` : ''}${goal(R, LADDER.read)}${C.length && co < LADDER.coherent ? ` 예상한 승률대로 선택한 건 ${C.length}번 중 ${C.filter(l => l.belief.coherent).length}번이에요.` : ''}`,
       `뒤에 벳이 남은 결정을 ${LADDER.future}번 중 ${Math.min(F, LADDER.future)}번 해 봤어요.`,
-      '마지막 칸이에요. 가격·상대 패·앞날을 다 놓고 선택지를 견줘 보세요.'][i];
-    const short = [P.length ? `${P.length}번 중 ${pOk}번 맞힘` : '', R.length ? `승률 어림 ${R.length}번 중 ${rOk}번이 계산과 비슷` : '', `${LADDER.future}번 중 ${Math.min(F, LADDER.future)}번 해 봄`, ''][i];   // 풀이 한 줄(회의 #14 B1)
+      '마지막 단계예요. 가격·상대 패·앞날을 다 놓고 선택지를 비교해 보세요.'][i];
+    const short = [P.length ? `${P.length}번 중 ${pOk}번 맞힘` : '', R.length ? `승률 예측 ${R.length}번 중 ${rOk}번이 계산과 비슷` : '', `${LADDER.future}번 중 ${Math.min(F, LADDER.future)}번 해 봄`, ''][i];   // 풀이 한 줄(회의 #14 B1)
     return { i, rung: RUNGS[i], next: RUNGS[i + 1] || null, prog, short };
   }
   // 사다리를 실제 칸으로 그린다: 아래 칸부터 차례로 켜지고, 다음 칸은 깜빡인다. 칸이 오른 판에는 승급 장면을 한 번 (회의 #11)
@@ -1050,16 +1046,16 @@
     st = st || ladderState();
     const up = ladderUp(st);
     const rungs = RUNGS.map((r, k) => `<li class="${k < st.i ? 'done' : k === st.i ? 'on' : k === st.i + 1 ? 'next' : ''}" style="--i:${k}"><b>${k + 1}. ${r.name}</b><span>${r.how}</span></li>`).reverse().join('');
-    return `<div class="ladder${up ? ' up' : ''}">${up ? `<div class="ld-up" role="status">🎉 사다리 ${st.i + 1}칸 <b>${st.rung.name}</b>으로 올라왔어요. 이제 이것도 생각해요: “${st.rung.q}”</div>` : ''}
-      <div class="ld-head"><b>🪜 생각의 사다리</b> <span>한 번에 질문 하나씩 연습해요. 지금은 ${st.i + 1}칸 · ${st.rung.name}</span></div>
+    return `<div class="ladder${up ? ' up' : ''}">${up ? `<div class="ld-up" role="status">🎉 사다리 ${st.i + 1}단계 <b>${st.rung.name}</b>${[0, 8].includes(hasBatchim(st.rung.name) || 0) ? '로' : '으로'} 올라왔어요. 이제 이것도 생각해요: “${st.rung.q}”</div>` : ''}
+      <div class="ld-head"><b>🪜 생각의 사다리</b> <span>한 번에 질문 하나씩 연습해요. 지금은 ${st.i + 1}단계 · ${st.rung.name}</span></div>
       <ol class="ld-rungs">${rungs}</ol>
-      <p class="ld-q">지금 연습: “${st.rung.q}”${st.next ? `<br><small>다음 칸 · ${st.next.name}: “${st.next.q}”</small>` : ''}</p><small class="ld-prog">${st.prog}</small></div>`;
+      <p class="ld-q">지금 연습: “${st.rung.q}”${st.next ? `<br><small>다음 단계 · ${st.next.name}: “${st.next.q}”</small>` : ''}</p><small class="ld-prog">${st.prog}</small></div>`;
   }
   // 회의 #14 B1: 결정마다 뜨던 4칸 카드 대신 한 줄. 칸이 오른 판에는 축하 한 줄을 붙인다(4칸 카드는 ① 결과에 한 번)
   function ladderLineShort(st) {
     st = st || ladderState();
     const up = ladderUp(st);
-    return `<p class="ladder-line${up ? ' up' : ''}"><span>🪜 지금 연습: <b>${st.i + 1}칸 ${st.rung.name}</b>${st.short ? ` · ${st.short}` : ''}${st.next ? ` · 다음 칸: ${st.next.name}` : ''}</span>${up ? `<span class="ll-up" role="status">🎉 ${st.i + 1}칸으로 올라왔어요</span>` : ''}</p>`;
+    return `<p class="ladder-line${up ? ' up' : ''}"><span>🪜 지금 연습: <b>${st.i + 1}단계 ${st.rung.name}</b>${st.short ? ` · ${st.short}` : ''}${st.next ? ` · 다음 단계: ${st.next.name}` : ''}</span>${up ? `<span class="ll-up" role="status">🎉 ${st.i + 1}단계로 올라왔어요</span>` : ''}</p>`;
   }
   // '운이었나?' 레일: 결정(판정) × 결과(실제 승패) 2×2. 액션을 끝낸 콜(judge.scored)에만 결과를 붙인다.
   // 회의 #11: 분모는 10으로 통일(B·C 2:1, A는 20), 양 끝은 1~9로 자른다(리버의 ē는 양 끝에서 과신 — "약 7번 진다"던 자리의 실제 패배가 100번에 32번).
@@ -1079,17 +1075,17 @@
     // (2) 폴드: 결과가 없는 결정이라 "콜했다면"을 본전과 같은 분모로 말한다 (회의 #12 Q5a)
     if (fold) {
       if (!['ok', 'close', 'overFold'].includes(j.type)) return '';
-      const N = Math.round(j.e * 10), M = Math.max(1, Math.round(j.need * 10));
-      const wTxt = rb ? (rb.nut ? '9번 넘게' : `${10 - rb.hi}~${10 - rb.lo}번`) : N <= 0 ? '1번도 안 되게' : N >= 10 ? '거의 매번' : `약 ${N}번`;
-      const same = rb ? (M >= 10 - rb.hi && M <= 10 - rb.lo) : N === M;   // 반올림한 숫자가 겹치면 숫자 대신 말로
+      const N = pc100(j.e), M = pc100(j.need), M10 = Math.max(1, Math.round(j.need * 10));   // 회의 #20: '10번에 몇 번' 대신 %
+      const wTxt = rb ? (rb.nut ? '90% 넘게' : `${(10 - rb.hi) * 10}~${(10 - rb.lo) * 10}%`) : `약 ${N}%`;
+      const same = rb ? (M10 >= 10 - rb.hi && M10 <= 10 - rb.lo) : N === M;   // 반올림한 숫자가 겹치면 숫자 대신 말로
       // 리버의 가장 낮은 단("2~4번 이김")보다 본전이 더 낮으면 범위를 말하지 않는다: "2~4번 이기는데 본전은 1번"은 콜이 맞다는 말로 읽힌다 (회의 #12 구현 검증)
-      const under = rb && !rb.nut && M < 10 - rb.hi, icmOk = j.bf && j.type === 'ok' && j.e >= j.need;
-      const say = under && j.type === 'close' ? `<b>어느 쪽도 괜찮았어요.</b> 콜했다면 이기는 판이 드문 자리였지만, 본전도 10번에 약 ${M}번뿐이라 차이가 거의 없어요.`
-        : under && j.type === 'ok' ? `<b>맞는 폴드</b>로 봤어요. 콜했다면 본전(10번에 약 ${M}번)만큼도 이기기 어려운 자리예요.`
-        : icmOk ? `<b>맞는 폴드</b>예요. 칩만 보면 콜했을 때 10번에 ${wTxt} 이겨서 본전(약 ${M}번)은 됐지만, 상금 부담(ICM)까지 따지면 모자라요.`
-        : j.type === 'close' ? `<b>어느 쪽도 괜찮았어요.</b> 콜했다면 10번에 ${wTxt} 이기는 자리였고, 본전도 약 ${M}번이라 차이가 거의 없어요.`
-        : j.type === 'ok' ? `<b>맞는 폴드</b>예요. 콜했다면 10번에 ${wTxt} 이기는 자리인데, ${same ? '본전에는 조금 못 미쳤어요.' : `본전이 되려면 약 ${M}번은 이겨야 했어요.`}`
-        : `<b>아까운 폴드</b>예요. 콜했다면 10번에 ${wTxt} 이기는 자리였고, ${same ? '본전은 조금 넘었어요.' : `약 ${M}번만 이겨도 본전이었어요.`}`;
+      const under = rb && !rb.nut && M10 < 10 - rb.hi, icmOk = j.bf && j.type === 'ok' && j.e >= j.need;
+      const say = under && j.type === 'close' ? `<b>어느 쪽도 괜찮았어요.</b> 콜했다면 이기는 판이 드문 자리였지만, 본전 승률도 ${M}%뿐이라 차이가 거의 없어요.`
+        : under && j.type === 'ok' ? `<b>맞는 폴드</b>로 봤어요. 콜했다면 본전 승률 ${M}%만큼도 이기기 어려운 자리예요.`
+        : icmOk ? `<b>맞는 폴드</b>예요. 칩만 보면 콜했을 때 ${wTxt} 이겨서 본전 승률 ${M}%는 넘지만, 상금 부담(ICM)까지 따지면 모자라요.`
+        : j.type === 'close' ? `<b>어느 쪽도 괜찮았어요.</b> 콜했다면 ${wTxt} 이기는 자리였고, 본전 승률도 ${M}%라 차이가 거의 없어요.`
+        : j.type === 'ok' ? `<b>맞는 폴드</b>예요. 콜했다면 ${wTxt} 이기는 자리인데, ${same ? '본전에는 조금 못 미쳤어요.' : `손해 보지 않으려면 ${M}%는 이겨야 했어요.`}`
+        : `<b>아까운 폴드</b>예요. 콜했다면 ${wTxt} 이기는 자리였고, ${same ? '본전은 조금 넘었어요.' : `${M}%만 이겨도 본전이었어요.`}`;
       return `<div class="luck foldcf"><h5>🧮 콜했다면? <small class="muted">${st} 폴드</small></h5><p class="small">${say}</p>${river ? '<p class="small muted">리버는 상대가 블러프를 얼마나 섞느냐에 따라 달라져서 범위로만 말해요.</p>' : ''}<p class="small muted">상대의 실제 패는 보지 않았어요. ②에서 패가 공개돼도 이 판정은 바뀌지 않아요.</p></div>`;
     }
     if (!['ok', 'close', 'overCall'].includes(j.type)) return '';
@@ -1108,8 +1104,8 @@
       : won ? `<b>이겼지만 손해 보는 결정</b>이에요. 같은 콜을 10번 하면 ${nTxt}은 져서, 이 가격으로는 길게 보면 칩이 줄어요.` : `<b>운 탓만은 아니에요.</b> ${loseCl}였고, 이 가격에 콜하기엔 너무 자주 져요.`;
     const b = d.belief, eR = readE(j), qT = b ? esc(b.qText || Math.round(b.q * 100) + '%') : '';
     // 낙관 문장은 사다리와 같은 기준(readHit)을 쓴다. 이긴 것을 '읽기가 맞았다'로 말하지 않는다 (회의 #12 Q7)
-    const opt = readHigh(d) ? (close ? ` 다만 내가 적은 승률(${qT})는 앱의 계산(${band(eR)})보다 높았어요. 이번 콜은 아슬아슬한 가격이라 괜찮지만, 같은 생각으로 더 비싼 콜을 하면 손해예요.` : good ? ` 다만 내가 적은 승률(${qT})는 앱의 계산(${band(eR)})보다 높았어요. 이번 콜은 가격이 좋아서 괜찮았지만, 더 비싼 콜이었다면 손해였을 거예요.` : ` 내가 적은 승률(${qT})가 앱의 계산(${band(eR)})보다 높아서 비싼 콜로 이어졌어요. 이기고 진 것과 상관없이, 고칠 건 승률 어림이에요.`) : '';
-    const locked = b && !b.hint ? `<p class="lk-lock small">🔒 결정 전에 적은 내 승률: <b>${qT}</b></p>` : '';
+    const opt = readHigh(d) ? (close ? ` 다만 내가 예상한 승률(${qT})은 앱의 계산(${band(eR)})보다 높았어요. 이번 콜은 아슬아슬한 가격이라 괜찮지만, 같은 생각으로 더 비싼 콜을 하면 손해예요.` : good ? ` 다만 내가 예상한 승률(${qT})은 앱의 계산(${band(eR)})보다 높았어요. 이번 콜은 가격이 좋아서 괜찮았지만, 더 비싼 콜이었다면 손해였을 거예요.` : ` 내가 예상한 승률(${qT})이 앱의 계산(${band(eR)})보다 높아서 비싼 콜로 이어졌어요. 이기고 진 것과 상관없이, 고칠 건 승률 예측이에요.`) : '';
+    const locked = b && !b.hint ? `<p class="lk-lock small">🔒 결정 전에 예상한 내 승률: <b>${qT}</b></p>` : '';
     // 점 10개: 지는 판 lo개, 상대에 따라 달라지는 판 (hi−lo)개, 나머지는 이기는 판. 이번 판은 이김/짐 점 가운데 하나(테두리).
     const seed = E.hashStr(G.hand.id + d.street + 'luck'), order = [...Array(10).keys()].sort((x, y) => ((x * 7 + seed) % 10) - ((y * 7 + seed) % 10));
     const lose = new Set(order.slice(0, lo)), unc = new Set(order.slice(lo, hi)), kind = k => (lose.has(k) ? 'l' : unc.has(k) ? 'u' : 'w');
@@ -1118,7 +1114,7 @@
     const aria = hi > lo ? `같은 자리에서 10번 콜하면 ${lo}번에서 ${hi}번쯤 져요` : `같은 자리에서 10번 콜하면 ${10 - N}번쯤 이기고 ${N}번쯤 져요`;
     const note = river ? '<p class="small muted lk-note">리버는 상대가 블러프를 얼마나 섞느냐에 따라 달라져서 범위로만 말해요.</p>' : '';
     const tieLine = j.tie >= 0.15 ? '<p class="small muted">이 보드에서는 비겨서 팟을 나누는 판도 나와요. 위 점에서는 비기는 판을 이김과 짐에 반씩 넣었어요.</p>' : '';
-    return `<div class="luck"><h5>🎲 운이었나? <small class="muted">${st} 콜</small>${river ? ' <span class="badge warn">어림</span>' : ''}</h5>${locked}<div class="luck-grid" role="img" aria-label="결정과 결과 2×2 중 ${good ? (close ? '아슬아슬한' : '좋은') : '손해 보는'} 결정, ${won ? '이김' : '짐'}">${cell(true, true)}${cell(true, false)}${cell(false, true)}${cell(false, false)}</div>
+    return `<div class="luck"><h5>🎲 운이었나? <small class="muted">${st} 콜</small>${river ? ' <span class="badge warn">대략</span>' : ''}</h5>${locked}<div class="luck-grid" role="img" aria-label="결정과 결과 2×2 중 ${good ? (close ? '아슬아슬한' : '좋은') : '손해 보는'} 결정, ${won ? '이김' : '짐'}">${cell(true, true)}${cell(true, false)}${cell(false, true)}${cell(false, false)}</div>
       <div class="lk-sim" role="img" aria-label="${aria}"><span>같은 자리 10번</span><div class="lk-dots">${dots}</div><span class="lk-key">${key} · <i class="cur"></i>이번 판</span></div>${note}<p class="small">${say}${opt}</p>${tieLine}</div>`;
   }
   // 말 수식 → 숫자 수식 두 장짜리 작은 필름 (회의 #10). 같은 filmStart로 계속 반복한다.
@@ -1163,17 +1159,19 @@
   // 본전 눈금이 '콜 ÷ (팟 + 콜)' 자리로 미끄러져 들어온 뒤, 내 이길 확률 막대가 자라서 눈금을 넘는지 보여 준다 (회의 #10)
   function beBar(e, need, mq) {
     const P = v => Math.round(v * 100), m = e - need, lab = need < 0.18 ? ' l' : need > 0.82 ? ' r' : '';
-    return `<div class="fm-bar axis pb${mq == null ? '' : ' has-mine'}"><div class="fm-win ${m < -0.05 ? 'short' : ''}" style="--w:${P(e)}%"></div><div class="fm-need slide${lab}" style="--x:${(need * 100).toFixed(1)}%"><span>본전 ${P(need)}%</span></div>${mq == null ? '' : `<div class="fm-mine" style="left:${mq}%"></div>`}</div><div class="pb-cap"><span>막대 = 내가 이길 확률 약 ${r5(e)}%</span><span>${m > 0.05 ? '눈금을 넘어요 → 콜해 볼 만해요' : m < -0.05 ? '눈금에 못 미쳐요 → 비싼 콜' : '눈금 근처 → 아슬아슬'}</span></div>`;
+    return `<div class="fm-bar axis pb${mq == null ? '' : ' has-mine'}"><div class="fm-win ${m < -0.05 ? 'short' : ''}" style="--w:${P(e)}%"></div><div class="fm-need slide${lab}" style="--x:${(need * 100).toFixed(1)}%"><span>본전 ${P(need)}%</span></div>${mq == null ? '' : `<div class="fm-mine" style="left:${mq}%"></div>`}</div><div class="pb-cap"><span>막대 = 내가 이길 확률 약 ${P(e)}%</span><span>${m > 0.05 ? '눈금을 넘어요 → 콜해 볼 만해요' : m < -0.05 ? '눈금에 못 미쳐요 → 비싼 콜' : '눈금 근처 → 아슬아슬'}</span></div>`;
   }
+  // 콜 EV(BB). 화면 식에 적히는 반올림 값(승률 1%, 칩 0.1BB)으로 계산한다(회의 #17 F-07). 채점의 '평균 몇 BB'도 이 값을 써서 식과 요약이 늘 같다(회의 #20)
+  const evShown = (e, pot, call, bb) => { const p = Math.round(e * 100) / 100, r = v => Math.round(v / bb * 10) / 10; return p * r(pot) - (1 - p) * r(call); };
   function priceFilm(x) {
     if (!x.need || !x.call) return '';
     const bb = x.bb || 1, c = x.call / bb, p = x.pot / bb, f1 = v => (Math.round(v * 10) / 10).toFixed(1), pc = (Math.round(p * 10) + Math.round(c * 10)) / 10,   // 합은 반올림한 두 수의 합(12.6 + 9.6 = 22.3처럼 안 맞는 덧셈 방지)
-       P = v => Math.round(v * 100), eP = P(x.e), ev = eP / 100 * +f1(p) - (100 - eP) / 100 * +f1(c);   // 회의 #17 F-07: 화면 식에 적힌 반올림 값으로 계산(식과 답이 맞게)
+       P = v => Math.round(v * 100), ev = evShown(x.e, x.pot, x.call, bb);
     return miniFilm('본전 승률 계산', [
-      { name: '말로 풀면', html: `<div class="fm-q">본전이 되려면 몇 %는 이겨야 할까?</div><div class="fm-think">이기면 팟(상대 벳 포함)을 가져오고, 지면 내가 낸 콜만 잃어요. 그래서</div>
-        <div class="fm-formula"><b>본전 승률</b> = <span>내 콜</span> ÷ <span>콜한 뒤 전체 팟</span> <small>(= 팟 + 내 콜)</small></div>
+      { name: '말로 풀면', html: `<div class="fm-q">콜해서 손해 보지 않으려면 최소 몇 % 이겨야 할까?</div><div class="fm-think">이기면 팟(상대 벳 포함)을 가져오고, 지면 내가 낸 콜만 잃어요. 그래서</div>
+        <div class="fm-formula"><b>본전 승률</b> = <span>내 콜</span> / <span>콜한 뒤 전체 팟</span> <small>(= 팟 + 내 콜)</small></div>
         <div class="fm-num">이보다 자주 이기면 콜할수록 칩이 늘고(EV +), 덜 이기면 줄어요(EV −).</div>` },
-      { name: '숫자로 풀면', html: `<div class="fm-q">${f1(c)} ÷ ${f1(pc)} ≈ ${pc100(x.need)}%</div><div class="fm-num">내 콜 ${f1(c)}BB ÷ 콜한 뒤 팟 ${f1(pc)}BB(팟 ${f1(p)} + 내 콜 ${f1(c)}). 포커에서는 이 가격을 <b>팟 오즈</b> ${(p / c).toFixed(1)} : 1이라고도 말해요.${roundNote(c.toFixed(1), pc, x.need)}</div>
+      { name: '숫자로 풀면', html: `<div class="fm-q">${f1(c)} / ${f1(pc)} ≈ ${pc100(x.need)}%</div><div class="fm-num">내 콜 ${f1(c)}BB / 콜한 뒤 팟 ${f1(pc)}BB(팟 ${f1(p)} + 내 콜 ${f1(c)}). 포커에서는 이 가격을 <b>팟 오즈</b> ${(p / c).toFixed(1)} : 1이라고도 말해요.${roundNote(c.toFixed(1), pc, x.need)}</div>
         ${beBar(x.e, x.need)}
         <div class="fm-formula">EV(콜) = ${P(x.e)}% × ${f1(p)}BB <span>이기면 얻음</span> − ${100 - P(x.e)}% × ${f1(c)}BB <span>지면 잃음</span> ≈ <b class="${ev >= 0 ? 'pos' : 'neg'}">${Math.abs(ev) < 0.05 ? '0' : (ev > 0 ? '+' : '') + f1(ev)}BB</b></div>
         <div class="fm-num">같은 콜을 여러 번 하면 한 번에 평균 이만큼 늘거나 줄어요.${x.rawCut ? ' 끝까지 갔을 때의 이길 확률로 셌어요. 남은 베팅까지 치면 조금 줄어요.' : x.R < 1 ? ` 이길 확률 ${P(x.e)}%는 남은 베팅 때문에 끝까지 다 챙기지 못하는 몫을 뺀 값이에요.` : ''} </div>` }]);
@@ -1205,15 +1203,15 @@
     if (x.need) {
       // 4. 가격
       const nd = x.need;
-      frame('가격', '본전이 되려면 몇 %는 이겨야 하지?',
+      frame('가격', '콜해서 손해 보지 않으려면 최소 몇 % 이겨야 하지?',
         nd < 0.25 ? '팟에 비해 내 콜이 작아요. <b>가끔만 이겨도</b> 돼요.' : nd < 0.4 ? '내 콜이 꽤 커요. <b>제법 자주</b> 이겨야 해요.' : '팟에 비해 내 콜이 커요. <b>절반 가까이</b> 이겨야 해요.',
         `<div class="fm-bar price"><span class="fp-pot" style="width:${100 - nd * 100}%">팟</span><span class="fp-call" style="width:${nd * 100}%">내 콜</span></div>`,
-        `${nOf(nd)}만 이기면 본전 · 가격은 먼저 세어 두고, 마지막에 승률과 견줘요`);
+        `${nOf(nd)}만 이기면 본전 · 가격은 먼저 세어 두고, 마지막에 승률과 비교해요`);
       // 5. 결론: 가장 큰 이유 하나 → 행동, 그리고 내 읽기와의 비교. 숫자는 한 줄로만
       const m = x.e - nd, mq = mineQ == null ? null : P(mineQ), bc = Math.round((x.eRaw != null ? x.eRaw : x.e) * 20) * 5;   // 읽기는 '끝까지 갔을 때 이길 확률'을 물었으므로 eRaw와 견준다
       const why = m > 0.05 ? (nd < 0.25 ? '값이 싸서' : '이기는 패가 많아서') : m < -0.05 ? (x.R < 1 && x.eRaw >= nd ? '끝까지 다 챙기지 못해서' : '지는 패가 많아서') : '이길 확률이 본전과 비슷해서';
       const act = m > 0.05 ? '<b class="pos">콜해 볼 만해요</b>' : m < -0.05 ? '<b class="neg">접는 게 칩을 아끼는 길이에요</b>' : '<b>아슬아슬해요</b>. 어느 쪽도 큰 실수는 아니에요';
-      const mine = mq == null ? '' : mq < bc - 10 ? ' 나는 이길 확률을 이보다 <b>낮게</b> 봤어요.' : mq > bc + 10 ? ' 나는 이길 확률을 이보다 <b>높게</b> 봤어요.' : ' 내가 적은 승률도 이와 비슷했어요.';   // 비교 폭은 요약(vsCalc)과 같은 ±10%p
+      const mine = mq == null ? '' : mq < bc - 10 ? ' 나는 이길 확률을 이보다 <b>낮게</b> 봤어요.' : mq > bc + 10 ? ' 나는 이길 확률을 이보다 <b>높게</b> 봤어요.' : ' 내가 예상한 승률도 이와 비슷했어요.';   // 비교 폭은 요약(vsCalc)과 같은 ±10%p
       const chain = fr.map(f => f.name);
       frame('결론', '그래서, 콜할까?', `${why} → ${act}.${x.tailText ? ' ' + x.tailText : ''}${mine}`,
         `<div class="fm-chain">${chain.map((c, i) => `<span style="--i:${i}">${c}</span>`).join('<i>›</i>')}</div>${beBar(x.e, nd, mq)}`,
@@ -1260,8 +1258,8 @@
   // ---------- 회의 #14 제안 3: 풀이 세 문장 요약 ----------
   // 수식은 하나도 바꾸지 않는다. Sim.explainEquity의 값(e, eRaw, need)을 읽기만 한다.
   // <summary-core> tools/audit/23-summary-consistency.js가 이 구간을 그대로 떼어 검사한다. 바깥 이름은 nOf만 쓴다.
-  // 회의 #16 후속 2: 이길 확률도 %로(5% 단위 어림). 95% 넘으면 말로.
-  const sumFreq = p => (p >= 0.95 ? null : { p: Math.max(5, Math.round(p * 20) * 5) });   // null = 거의 늘
+  // 회의 #20: 요약도 아래 식과 같은 1% 단위(전에는 요약 15%, 식 13%로 어긋났다). 95% 넘으면 말로.
+  const sumFreq = p => (p >= 0.95 ? null : { p: Math.max(1, Math.round(p * 100)) });   // null = 거의 늘
   const freqKo = f => (!f ? '거의 늘' : `약 ${f.p}%`);
   const sumCat = m => (m > 0.05 ? 1 : m < -0.05 ? -1 : 0);   // 4단계 판정과 같은 ±0.05
   const VERDICT_KO = { 1: '콜해 볼 만한 가격', 0: '아슬아슬한 가격', '-1': '콜하기에는 비싼 가격' };
@@ -1280,13 +1278,13 @@
   // </summary-core>
   const hasBatchim = w => { const c = String(w).replace(/<[^>]*>/g, '').replace(/[^가-힣A-Za-z0-9]+$/, '').slice(-1), k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k <= 11171 ? k % 28 : 0; };
   const eul = w => (hasBatchim(w) ? '을' : '를');
-  // 세 문장: ① 가격 ② 상대 패 ③ 그래서. 그다음 줄에 내가 적은 승률, 그다음 줄에 이번 선택(jd = foldJudge의 결과)이 어땠는지.
+  // 세 문장: ① 가격 ② 상대 패 ③ 그래서. 그다음 줄에 내가 예상한 승률, 그다음 줄에 이번 선택(jd = foldJudge의 결과)이 어땠는지.
   function summaryHTML(x, S, rung, mineQ, mineText, pick, open, choice, jd) {
     const c = summaryCore(x, rung, mineQ, open), P = v => Math.round(v * 100), line = opponentStory(S), pre = x.street === 'preflop';
     const rb = v => Math.round(v / (x.bb || 1) * 10) / 10, s1 = c.need ? `${n1(rb(x.call))}BB를 내면 팟은 ${n1(Math.round((rb(x.pot) + rb(x.call)) * 10) / 10)}BB가 돼요. <b>${c.pN}</b>만 이기면 본전이에요.` : '낼 칩이 없어서 가격은 공짜예요.';
     const top = x.groups.filter(q => q.share >= 0.005).sort((a, b) => b.share - a.share)[0], nm = top ? (GSHORT[top.key] || top.name) : '';
     let s2 = line ? `상대는 이렇게 쳤어요: ${esc(line)}.` : '상대는 아직 이렇다 할 행동을 하지 않았어요.';
-    if (top) s2 += ` 이럴 때 가장 많이 들고 있을 패는 <b>${nm}</b>${hasBatchim(nm.replace(/\s*\(.*\)$/, '')) ? '이에요' : '예요'}(약 ${Math.max(5, r5(top.share))}%).`;
+    if (top) s2 += ` 이럴 때 가장 많이 들고 있을 패는 <b>${nm}</b>${hasBatchim(nm.replace(/\s*\(.*\)$/, '')) ? '이에요' : '예요'}(약 ${Math.max(1, P(top.share))}%).`;
     if (pick && !pick.skipped && pick.sel && pick.sel.length && !pre) { const ps = pick.sel.map(k => `'${GSHORT[k]}'`).join('·'); s2 += ` 나는 ${ps}${eul(ps)} 떠올렸어요.`; }
     const cut = x.R < 1 ? (c.raw ? '끝까지 가면 ' : '뒤에 나올 벳까지 치면 ') : '';
     let s3 = `그런 상대에게 내 패는 ${cut}<b>${freqKo(c.wf)}</b> 이겨요.`;
@@ -1294,7 +1292,7 @@
       const cmp = c.vs > 0 ? '본전보다 높' : c.vs < 0 ? '본전보다 낮' : '본전과 비슷하', w = `<b class="${c.v > 0 ? 'pos' : c.v < 0 ? 'neg' : ''}">${c.word}</b>이에요.`;
       s3 += c.tail ? ` ${cmp}지만, 뒤에 벳이 더 나오면 접어야 할 때도 있어서 ${w}` : ` ${cmp}${c.vs ? '으니' : '니'} ${w}`;
     }
-    const s4 = c.vsCalc != null ? `<p>내가 적은 승률(${esc(mineText)})은 앱의 계산${c.vsCalc > 0 ? '보다 <b>높았어요</b>' : c.vsCalc < 0 ? '보다 <b>낮았어요</b>' : '과 <b>비슷했어요</b>'}.</p>` : '';
+    const s4 = c.vsCalc != null ? `<p>내가 예상한 승률(${esc(mineText)})은 앱의 계산${c.vsCalc > 0 ? '보다 <b>높았어요</b>' : c.vsCalc < 0 ? '보다 <b>낮았어요</b>' : '과 <b>비슷했어요</b>'}.</p>` : '';
     return `<section class="ex-sum" aria-label="세 줄 요약"><p><b class="ex-k">① 가격</b> ${s1}</p><p><b class="ex-k">② 상대 패</b> ${s2}</p><p><b class="ex-k">③ 그래서</b> ${s3}</p>${s4}${choiceKo(choice, jd)}</section>`;
   }
   // 이번 선택이 어땠는지 한 줄(회의 #19): 접어서 손해 본 판인데 초록색 '콜해 볼 만한 가격'만 보여, 내 폴드가 어땠는지 알 수 없었다. 판정은 foldJudge 그대로
@@ -1317,7 +1315,7 @@
     parts.range = step('상대가 무슨 패일까', `<p>${line ? `상대는 이렇게 쳤어요: <b>${esc(line)}</b>. 아무 패로나 이렇게 치지는 않아요. 이렇게 칠 만한 패는 전체의 <b>${Math.max(1, P(x.rangePct))}%</b>쯤이에요.` : '상대는 아직 이렇다 할 행동을 하지 않았어요. 지금은 거의 어떤 패든 들고 있을 수 있어요.'}</p>
       <div class="ex-bar">${g.map(q => `<span style="width:${q.share * 100}%;background:${GCOL[q.key]}" title="${q.name} ${P(q.share)}%"></span>`).join('')}</div>${line ? rangeFilm(x) : ''}`);
     // B4: 묶음 표는 가능성 % 한 열과 승률 막대만 (두 번째 % 열은 지웠다)
-    parts.eq = step('그 패들을 상대로 나는 얼마나 이길까', `<table class="ex-t">${g.map(q => `<tr><td><i style="background:${GCOL[q.key]}"></i>${q.name}${q.examples.length ? ` <small class="muted">예: ${q.examples.slice(0, 3).join(', ')}</small>` : ''}</td><td>${P(q.share)}%</td><td><div class="ex-eq" title="이길 확률 약 ${r5(q.eq)}%"><span style="width:${q.eq * 100}%"></span></div></td></tr>`).join('')}</table>
+    parts.eq = step('그 패들을 상대로 나는 얼마나 이길까', `<table class="ex-t">${g.map(q => `<tr><td><i style="background:${GCOL[q.key]}"></i>${q.name}${q.examples.length ? ` <small class="muted">예: ${q.examples.slice(0, 3).join(', ')}</small>` : ''}</td><td>${P(q.share)}%</td><td><div class="ex-eq" title="이길 확률 약 ${P(q.eq)}%"><span style="width:${q.eq * 100}%"></span></div></td></tr>`).join('')}</table>
       <p class="small muted">%는 상대가 그 패일 가능성, 막대는 그때 내가 이길 확률이에요. 모두 합쳐 평균을 내면 나는 <b>${P(x.eRaw)}%</b>쯤 이겨요.</p>`);
     if (x.R < 1 && !raw) parts.real = step('그런데 그만큼을 다 챙기지는 못해요', `<p>뒤에 벳이 더 나오면, 이기고 있던 패도 접게 될 때가 있어요. ${x.ip ? '그래도 나는 상대가 하는 걸 보고 <b>나중에</b> 정해서 손해가 작은 편이에요' : '나는 상대보다 <b>먼저</b> 정해야 해서 이런 손해가 더 커요'}. 그래서 ${P(x.eRaw)}%에서 조금 깎아 <b>${P(x.e)}%</b>쯤으로 봐요.</p>`);
     if (x.need) {
@@ -1326,7 +1324,7 @@
       const mq = mineQ == null ? null : P(mineQ), edge = mq == null ? '' : mq < 8 ? ' edge-l' : mq > 92 ? ' edge-r' : '';
       const xf = raw ? Object.assign({}, x, { e: c.eRaw, R: 1, rawCut: x.R < 1 }) : x;
       parts.price = step('그래서 이 가격에 콜해도 될까', `<div class="ex-cmp axis"><div class="ex-fill ${c.vs > 0 ? 'good' : c.vs < 0 ? 'bad' : 'mid'}" style="width:${sh * 100}%"></div><div class="ex-band" style="left:${bLo}%;width:${bHi - bLo}%" title="앱이 계산한 승률 ${bLo}~${bHi}%"></div><div class="ex-tick" style="left:${x.need * 100}%"><span>본전 ${P(x.need)}%</span></div>${mq == null ? '' : `<div class="ex-mine${edge}" style="left:${mq}%"><span>내 답 ${mq}%</span></div>`}</div>
-      <div class="ex-legend"><span><i class="lg-tick"></i>본전 승률</span><span><i class="lg-band"></i>앱이 계산한 승률 ${bLo}~${bHi}%</span>${mq == null ? '' : '<span><i class="lg-mine"></i>내가 적은 승률</span>'}</div>
+      <div class="ex-legend"><span><i class="lg-tick"></i>본전 승률</span><span><i class="lg-band"></i>앱이 계산한 승률 ${bLo}~${bHi}%</span>${mq == null ? '' : '<span><i class="lg-mine"></i>내가 예상한 승률</span>'}</div>
       ${priceFilm(xf)}`);
     }
     parts.foot = `<p class="small muted ex-foot">상대의 실제 패는 보지 않고, 상대가 친 것만 보고 앱이 계산했어요. 틀릴 수 있어요.${x.street === 'flop' || x.street === 'turn' ? ' 플랍과 턴은 특히 오차가 커요.' : ''}</p>`;
@@ -1345,7 +1343,7 @@
     const all = [['range', '상대 패', p.range], ['pick', '내가 고른 묶음', pc], ['eq', '승률', p.eq], ['real', '뒤에 나올 벳', p.real], ['price', '가격', p.price]].filter(z => z[2]);
     const NOW = [['price'], ['range', 'eq'], [p.real ? 'real' : 'price'], []][ld.i] || [];
     const now = all.filter(z => NOW.includes(z[0])), rest = all.filter(z => !NOW.includes(z[0])), film = filmHTML(xf, mineQ, opponentStory(S), ld.next ? ld.next.q : null);
-    const nowHTML = ld.i >= 3 ? '<p class="ex-r4">마지막 칸이에요. ③에서 선택지를 하나씩 견줘 봐요.</p>' : now.map(z => z[2]).join('');
+    const nowHTML = ld.i >= 3 ? '<p class="ex-r4">마지막 단계예요. ③에서 선택지를 하나씩 비교해 봐요.</p>' : now.map(z => z[2]).join('');
     return `<div class="explain ex-fb">${ladderLineShort(ld)}${summaryHTML(x, S, ld.i, mineQ, mineText, pick, open, choice, jd)}
       <div class="ex-now"><div class="ex-now-h">지금 연습하는 것 · ${ld.rung.name}</div>${nowHTML}</div>
       ${rest.length || film ? `<details class="ex-more"><summary>나머지 풀이 보기${rest.length ? ' · ' + rest.map(z => z[1]).join(' · ') : ''}${film ? ' · 생각의 순서' : ''}</summary>${rest.map(z => z[2]).join('')}${film}</details>` : ''}
@@ -1364,7 +1362,7 @@
     if (S.done) return html + '</div>';
     const aw = G.pass === 1 ? G.awaiting : null, myTurn = S.toAct === G.side;
     const L = aw ? aw.L : myTurn ? Sim.legal(S, G.side) : null;
-    if (aw && !G.hints[aw.key]) return html + `<button class="tip-btn" data-hint="1">🔎 앱이 계산한 승률 보기</button><div class="small muted">상대가 친 걸 보고 차근차근 계산해 드려요. 미리 보면 이번 승률 어림은 기록에 넣지 않아요.</div></div>`;
+    if (aw && !G.hints[aw.key]) return html + `<button class="tip-btn" data-hint="1">🔎 앱이 계산한 승률 보기</button><div class="small muted">상대가 친 걸 보고 차근차근 계산해 드려요. 미리 보면 이번 승률 예측은 기록에 넣지 않아요.</div></div>`;
     if (!L) return html + '<p class="small muted">지금은 상대 차례예요.</p></div>';
     try { html += explainCard(Sim.explainEquity(S, h, G.side, L), S); } catch (e) {}
     const opp = h.players[1 - G.side];
@@ -1534,7 +1532,7 @@
   function pickFbUI(pk, choice) {
     return new Promise(resolve => {
       const act = actLabel(choice.act, choice.to, choice.put);
-      setPanel(`<div class="reveal fb"><h3>내가 고른 상대 패, 앱의 계산과 견줘 볼까요 <small class="muted">— 내 선택: ${act}</small></h3>${pickCompare(pk)}
+      setPanel(`<div class="reveal fb"><h3>내가 고른 상대 패, 앱의 계산과 비교해 볼까요 <small class="muted">— 내 선택: ${act}</small></h3>${pickCompare(pk)}
         <div class="actions"><button class="pk-btn raise" id="fb-go">계속 ▶</button></div></div>`);
       phoneTop('#panel');
       $('#fb-go').addEventListener('click', () => { phoneTop('#table'); resolve(); }, { once: true });
@@ -1606,13 +1604,14 @@
       setPanel(`<div class="quiz belief${stepped ? ' stepped' : ''}" data-cur="1">${stepped ? beliefStrip(S, L, steps.map(k => SN[k])) : ''}<h3>고르기 전에 먼저 생각해 봐요</h3>
         <p class="muted b-intro">내 패 <b>${E.handName(me.cards)}</b>${S.board.length ? ` · 지금 <b>${E.describe(me.cards.concat(S.board))}</b>` : ''} · ${STREET_KO[S.street]}</p>
         <p class="small b-intro">상대는 이렇게 쳤어요: <b>${esc(opponentStory(S)) || '아직 아무것도 안 함'}</b></p>
-        ${cell('price', `<div class="q"><div class="qt">1. 이 콜이 본전이 되려면 몇 %는 이겨야 할까요?${scaffold === 2 ? '' : ' <span class="badge me">5초 계산</span> <span class="muted small" id="b-timer"></span>'}</div>
+        ${cell('price', `<div class="q"><div class="qt">1. 콜해서 손해 보지 않으려면, 승률이 최소 <span style="white-space:nowrap">몇 %는</span> 돼야 할까요?${scaffold === 2 ? '' : ' <span class="badge me">5초 계산</span> <span class="muted small" id="b-timer"></span>'}</div>
+          <p class="small muted">한 판의 결과가 아니라, 같은 콜을 여러 번 했을 때의 기준이에요(본전 승률).</p>
           ${priceBar(L, PX)}
           ${priceSteps(PX, scaffold)}
           <div class="optgrid c2">${opts.map((k, j) => `<button class="opt" data-q="price" data-o="${j}"><span>${j + 1}</span>약 ${k}%</button>`).join('')}</div></div>`)}
         ${story ? cell('pick', pickHTML(spec, 2)) : ''}
-        ${cell('q', `<div class="q think"><div class="qt">${story ? 3 : 2}. 콜하고 끝까지 가면, 나는 몇 %쯤 이길까요? <span class="badge pro">어림이면 충분해요</span></div>
-          <p class="small muted">상대가 들고 있을 만한 패를 떠올리고, 그 패들에 내가 얼마나 이길지 어림해 보세요. 고른 뒤에 앱의 계산과 견줘 드려요. 막막하면 내 카드를 눌러 보세요.</p>
+        ${cell('q', `<div class="q think"><div class="qt">${story ? 3 : 2}. ${S.board.length === 5 ? '지금 콜하면, 이길 확률은' : '콜하고 끝까지 가면, 이길 확률은'} 몇 %쯤일까요? <span class="badge pro">어림이면 충분해요</span></div>
+          <p class="small muted">상대가 들고 있을 만한 패를 떠올리고, 그 패들에 내가 얼마나 이길지 예상해 보세요. 고른 뒤에 앱의 계산과 비교해 드려요. 막막하면 내 카드를 눌러 보세요.</p>
           <div class="optgrid c2">${BK.map((b, j) => `<button class="opt" data-q="q" data-o="${j}"><span>${j + 1}</span>${b.t}</button>`).join('')}</div></div>`)}
         <div class="actions"><button class="pk-btn raise" id="b-ok" disabled>${stepped ? `다음: ${SN[steps[1]]} ▶` : '액션 고르기 ▶'}</button></div></div>`);
       renderAll();
@@ -1629,7 +1628,7 @@
       // 칸 모드: 지금 칸을 답하기 전에는 #b-ok를 끈다(smoke가 문항을 건너뛰지 않게, r2-C §1.3 조건 1)
       const okState = () => { const b = $('#b-ok'); if (b) b.disabled = stepped ? !steps.slice(0, cur + 1).every(done) : ans.price < 0 || ans.q < 0 || (story && !(pst.sel.length || pst.skipped)); syncNextBar(); };
       if (story) bindPick($('#panel'), spec, x => { pst = x; okState(); });
-      const priceToast = () => { toasted = true; const ok = ans.price === priceAns, calc = `${PX.call} ÷ ${PX.total} ≈ ${pc100(need)}%${roundNote(PX.call, PX.total, need)}`;
+      const priceToast = () => { toasted = true; const ok = ans.price === priceAns, calc = `${PX.call} / ${PX.total} ≈ ${pc100(need)}%${roundNote(PX.call, PX.total, need)}`;
         UI.toast(ok ? `✅ 맞아요. ${calc}.` : opts[ans.price] === slip && slip !== ci ? `❌ 지금 팟 ${PX.pot}BB가 아니라 콜한 뒤 팟 ${PX.total}BB로 나눠요. ${calc}, 정답은 '약 ${ci}%'예요.` : `❌ 정답은 '약 ${ci}%'예요. ${calc}.`, { type: ok ? 'good' : 'bad', ms: 3600 }); };
       const go = n => {   // 칸 n으로: 지금 칸만 보이고(나머지는 display:none), 점과 버튼 문구를 바꾼다
         cur = n; const root = $('#panel .belief'); if (!root) return; root.dataset.cur = String(n + 1);
@@ -1672,7 +1671,9 @@
   function posLine(S, L) {
     if (!L.canRaise && L.toCall) return '남은 베팅이 없어서 자리는 상관없어요. 콜하면 카드만 끝까지 펼쳐져요';
     const ip = Sim.isIP(S, G.side);
-    if (S.street === 'preflop') return `프리플랍은 ${G.side === S.preFirst ? '먼저' : '상대 다음에'} 정하고, 플랍부터는 ${ip ? '상대를 보고 나중에 정하는 유리한 자리' : '먼저 정해야 하는 자리'}`;
+    if (S.street === 'preflop') { const first = G.side === S.preFirst;   // 회의 #20: 프리플랍과 플랍 뒤의 차례가 같으면 한 번만 말한다
+      return first === !ip ? (ip ? '프리플랍부터 리버까지 상대를 보고 나중에 정하는 유리한 자리' : '프리플랍부터 리버까지 상대보다 먼저 정해야 하는 불리한 자리')
+        : ip ? '프리플랍은 먼저 정하지만, 플랍부터는 상대를 보고 나중에 정하는 유리한 자리' : '프리플랍은 상대 다음에 정하지만, 플랍부터는 먼저 정해야 하는 자리'; }
     return ip ? '상대가 하는 걸 보고 나중에 정하는 유리한 자리' : '상대보다 먼저 정해야 하는 불리한 자리';
   }
   function decideUI(L) {
@@ -1806,7 +1807,7 @@
     // 회의 #14 B11: 채점할 문항이 없는 판에는 "0 / 0" 배지를 달지 않는다
     return `${graded.length ? `<h4>내가 고른 답 <span class="badge ${right === graded.length ? 'best' : right >= graded.length - 1 ? 'me' : 'warn'}">${right} / ${graded.length}</span></h4>` : ''}
       ${entry.quiz.map((q, i) => { if (q.thinking) { const mine = q.options[entry.answers[i]], pro = q.answer >= 0 ? q.options[q.answer] : null;
-          return `<div class="qr think"><div class="qt">🧠 가장 크게 본 것</div><div class="small">나: <b>${mine ? mine.split(' — ')[0] : '-'}</b> · 프로: <b>${pro ? pro.split(' — ')[0] : '정보 없음'}</b> ${pro && mine === pro ? '— 같은 것을 봤어요' : pro ? '— 다른 것을 크게 봤어요(스타일 차이예요)' : ''}</div><div class="small muted">${q.explain}</div></div>`; }
+          return `<div class="qr think"><div class="qt">🧠 가장 중요하게 본 기준</div><div class="small">나: <b>${mine ? mine.split(' — ')[0] : '-'}</b> · 프로: <b>${pro ? pro.split(' — ')[0] : '정보 없음'}</b> ${pro && mine === pro ? '— 같은 기준을 봤어요' : pro ? '— 다른 기준을 봤어요(스타일 차이예요)' : ''}</div><div class="small muted">${q.explain}</div></div>`; }
         const ok = entry.answers[i] === q.answer, myWhy = !ok && q.optWhy ? q.optWhy[entry.answers[i]] : '';
         return `<div class="qr ${ok ? 'ok' : 'no'}"><div class="qt">${i + 1}. ${q.q}</div>
         <div class="small">내 답: <b>${q.options[entry.answers[i]] || '-'}</b> ${ok ? '✅' : `❌ · 정답: <b>${q.options[q.answer]}</b>`}</div>
@@ -1833,7 +1834,7 @@
     // 헤드라인 지표는 레인지 오차가 작은 결정만: 프리플랍, 리버 올인, 헤즈업 올인 (회의 #2)
     const scored = (allin && (S.street === 'preflop' || S.hu)) || S.street === 'river';   // 콜이 액션을 끝내는 결정만 헤드라인 채점: 프리플랍·헤즈업 올인, 그리고 리버의 모든 콜/폴드 (회의 #3 R4)
     const rp = Sim.riskPremium(S, h, p);
-    const lossBB = Math.abs(m) * (L.pot + L.toCall) / S.bb;
+    const lossBB = Math.abs(evShown(e, L.pot, L.toCall, S.bb));
     // 헤즈업이 아닌 올인 결정은 버블 팩터 구간으로 필요 승률을 올려 본다: need_ICM = BF·C ÷ (P + BF·C)
     const bf = allin ? Sim.bfBand(S, h, p) : null, needAt = k => k * L.toCall / (L.pot + k * L.toCall);
     const mIcmLo = bf ? e - needAt(bf.hi) : m, mIcmHi = bf ? e - needAt(bf.lo) : m;
@@ -1903,7 +1904,7 @@
   function beliefLine(d) {
     const b = d.belief; if (!b) return '';
     const imp = b.implied === 'call' ? '콜 쪽' : b.implied === 'fold' ? '폴드 쪽' : '어느 쪽도 괜찮은 자리';
-    return `<br>🧭 내가 적은 승률 <b>${readText(b)}</b>, 본전 ${nOf(b.need)} → ${imp}${mismatchKo(d)}${b.eTrue != null ? ` · 상대의 실제 패에는 ${pctI(b.eTrue)} <small>(한 판일 뿐이라 참고만 해요)</small>` : ''} · 가격 문제 ${b.price.ok ? '✅' : '❌'}${b.price.ms != null ? ` ${(b.price.ms / 1000).toFixed(1)}초` : ''}`;
+    return `<br>🧭 내가 예상한 승률 <b>${readText(b)}</b>, 본전 ${nOf(b.need)} → ${imp}${mismatchKo(d)}${b.eTrue != null ? ` · 상대의 실제 패에는 ${pctI(b.eTrue)} <small>(한 판일 뿐이라 참고만 해요)</small>` : ''} · 가격 문제 ${b.price.ok ? '✅' : '❌'}${b.price.ms != null ? ` ${(b.price.ms / 1000).toFixed(1)}초` : ''}`;
   }
 
   // ---------- pass 2: pro panel ----------
@@ -1959,7 +1960,7 @@
       } else { S.pot = 0; renderAll(); }
     }
     if (tok !== G.token) return;
-    const hn = p => !h.players[p].cards ? `${h.players[p].name} <span class="muted">— 실제 대회에서도 패가 공개되지 않음</span>` : `${h.players[p].name} <b>${E.handName(h.players[p].cards)}</b>${S.board.length >= 3 ? ` (${E.describe(h.players[p].cards.concat(S.board))})` : ''}`;
+    const hn = p => !h.players[p].cards ? `${h.players[p].name} <span class="muted">— 실제 대회에서도 패가 공개되지 않음</span>` : `${h.players[p].name} <b>${E.handName(h.players[p].cards)}</b>${S.board.length >= 3 ? ` · ${E.describe(h.players[p].cards.concat(S.board))}` : ''}`;
     const winTxt = S.winner === -1 ? '스플릿' : `${h.players[S.winner].name} 승리${S.folded !== null ? (S.folded === G.side ? ' (내가 폴드)' : ` (${h.players[S.folded].name} 폴드)`) : ''}`;   // 2차 리뷰: 누가 접었는지 밝힌다
     const delta = S.stacks[G.side] - h.players[G.side].stack;
     if (G.pass === 1) {
@@ -1978,11 +1979,11 @@
         const refTxt = jd && jd.type === 'hold' ? (d.my.act === 'fold' ? ' — 가격만 보면 접기 아까웠어요' : ' — 가격만 보면 콜이 비쌌어요') : '';
         return `<div class="rs-card ${d === worst ? 'worst' : ''} ${jd && jd.e != null ? '' : 'lite'}" style="--i:${i}"><div class="rs-top"><b>${STREET_KO[d.street]}</b><span>${bd.map(mini).join('')}</span></div>
           <div class="rs-act">${actLabel(d.my.act, d.my.to, d.my.put)}</div>
-          ${d.fstar ? `<div class="small muted">블러프였다면 상대가 ${d.fstar > 0.9 ? '거의 매번' : `10번에 약 ${Math.max(1, Math.round(d.fstar * 10))}번 넘게`} 접어야 본전이에요. 콜을 받아도 이길 수 있는 패라면 덜 접어도 괜찮아요.</div>` : ''}
+          ${d.fstar ? `<div class="small muted">블러프였다면 상대가 ${pc100(d.fstar)}% 넘게 접어야 이득이에요. 콜을 받아도 이길 수 있는 패라면 덜 접어도 괜찮아요.</div>` : ''}
           ${jd && jd.e != null ? `<div class="rs-bar ${v && v[1] === 'ref' ? 'ref' : ''}"><div class="rs-fill ${col}" style="--w:${Math.round(jd.e * 100)}%"></div><div class="rs-tick" style="left:${Math.round(jd.need * 100)}%"></div></div>
             <div class="small muted">앱이 계산한 승률 ${band(jd.e)} · 본전 ${Math.round(jd.need * 100)}%</div>` : ''}
           ${v ? `<div class="rs-verdict">${v[0]}${jd.lossBB ? ` −${jd.lossBB}BB` : ''}${refTxt}</div>` : ''}
-          ${d.belief ? `<div class="small muted">내가 적은 승률 ${readText(d.belief)}${d.belief.hint ? ' (힌트 봄)' : ''}${mismatchKo(d)}</div>` : ''}</div>`; }).join('');
+          ${d.belief ? `<div class="small muted">내가 예상한 승률 ${readText(d.belief)}${d.belief.hint ? ' (힌트 봄)' : ''}${mismatchKo(d)}</div>` : ''}</div>`; }).join('');
       const cnt = t => G.p1.filter(d => d.judge && t.includes(d.judge.type)).length, nGood = cnt(['ok']), nClose = cnt(['close']), nBad = cnt(['overFold', 'overCall']), nHold = cnt(['bluffHold', 'icmHold']);
       const msg = nGood + nClose + nBad === 0 ? '이번 판에는 채점한 결정이 없었어요. 칩이 늘고 준 것만으로는 잘 쳤는지 알 수 없어요.' : nBad && delta > 0 ? '이번에는 이겼지만, 손해 보는 결정이 ' + nBad + '번 있었어요. 같은 결정을 되풀이하면 칩이 줄어요.' : !nBad && delta < 0 ? '칩은 잃었지만 결정에는 잘못이 없었어요. 포커는 잘 쳐도 질 수 있어요. 결과 말고 결정을 보세요.' : nBad ? '빨간 테두리가 가장 아쉬운 결정이에요. ②에서 프로는 어떻게 했는지 봐요.' : '';
       const under = $('#under'); if (under) under.innerHTML = `<div class="rs-head"><div><small>내 결정</small><b>좋음 ${nGood} · 아슬아슬 ${nClose} · 아쉬움 ${nBad}${nHold ? ` · 채점 안 함 ${nHold}` : ''}</b></div><div><small>결과(카드 운 포함)</small><b class="${delta >= 0 ? 'pos' : 'neg'}">${sgnAmt(delta, S.bb)}</b></div>${msg ? `<div class="rs-msg">${msg}</div>` : ''}</div><div class="rs-strip">${cards}</div>${(() => { const won = S.winner === G.side; const lb = G.p1.map(d => luckBlock(d, won, S.winner === -1)).join(''); return lb ? `<div class="lucks">${lb}</div>` : ''; })()}${ladderLine()}
@@ -1997,7 +1998,7 @@
         ${lateFold ? `<p class="small neg">⏱ 더 일찍 접었다면 ${fmt(lateFold)}를 아낄 수 있었어요.</p>` : ''}
         ${S.branched ? '<p class="small muted">대회와 다르게 친 뒤로는 컴퓨터가 상대였어요. 점선 테두리 카드는 대회에 나오지 않아 무작위로 깐 카드예요.</p>' : ''}
         <details class="more"><summary>숫자 자세히</summary><div class="dlist">${rows}</div>
-        <p class="small muted">상대의 실제 패는 채점에 쓰지 않아요. 상대가 친 것만 보고 계산한 승률을 본전과 견줘요. 콜하면 승부가 끝나는 결정(올인·리버)만 채점하고, 차이가 5~8%p 안이면 아슬아슬로 봐요.</p></details>
+        <p class="small muted">상대의 실제 패는 채점에 쓰지 않아요. 상대가 친 것만 보고 계산한 승률을 본전과 비교해요. 콜하면 승부가 끝나는 결정(올인·리버)만 채점하고, 차이가 5~8%p 안이면 아슬아슬로 봐요.</p></details>
         <div class="actions"><button class="pk-btn" id="undo-end" ${G.history.length ? '' : 'disabled'}>↶ 되돌리기</button><button class="pk-btn raise" id="go2">② 프로의 실제 플레이 보기 ▶</button></div></div>`);
       $('#go2').onclick = () => startHand(G.idx, G.side, 2);
       $('#undo-end').onclick = () => { const last = G.history.pop(); if (!last) return; G.history.push(last); G.history.push(null); undo(); setPanel(''); loop(G.token); };
@@ -2005,9 +2006,9 @@
       setPanel(`<div class="reveal final"><h3>실제 대회에서는 이렇게 끝났어요</h3><p>${hn(0)}<br>${hn(1)}</p><p><b>결과:</b> ${h.result || winTxt}</p>
         <h4>이 판을 돌아보면</h4><p>${h.commentary || ''}</p>
         ${G.p1.filter(d => d.branchedBefore && d.quiz).length ? `<details><summary>대회와 달라진 뒤 내가 고른 답</summary>${G.p1.filter(d => d.branchedBefore && d.quiz).map(quizReview).join('')}</details>` : ''}
-        ${(h.unknowns || []).length ? `<details><summary>⚠ 확인되지 않은 부분 (${h.unknowns.length})</summary><ul>${h.unknowns.map(u => `<li>${u}</li>`).join('')}</ul></details>` : ''}
+        ${(h.unknowns || []).length ? `<details><summary>${[hardUnknowns(h).length ? `⚠ 확인 안 된 부분 ${hardUnknowns(h).length}` : '', h.unknowns.length > hardUnknowns(h).length ? `참고 메모 ${h.unknowns.length - hardUnknowns(h).length}` : ''].filter(Boolean).join(' · ')}</summary><ul>${hardUnknowns(h).concat(h.unknowns.filter(u => !hardUnknowns(h).includes(u))).map(u => `<li>${u}</li>`).join('')}</ul></details>` : ''}
         <details><summary>출처</summary><ul>${(h.sources || []).map(s => `<li><a href="${s}" target="_blank" rel="noopener">${s}</a></li>`).join('')}</ul></details>
-        <div class="actions"><button class="pk-btn raise" id="go3">③ 다른 선택이었다면? ▶</button></div></div>`);
+        <div class="actions"><button class="pk-btn raise" id="go3">③ 선택지 분석 보기 ▶</button></div></div>`);
       $('#go3').onclick = () => startHand(G.idx, G.side, 3);
     }
   }
@@ -2033,7 +2034,7 @@
     const pre = oppKnown ? E.equity([me.cards, opp.cards], [], { iters: 120000 }).equity[0] : E.equity([me.cards, null], [], { iters: 40000 }).equity[0];
     const cl = oppKnown ? E.classify(me.cards, opp.cards) : { label: '상대 패 비공개', text: '대회에서 상대 패가 공개되지 않았어요. 아래는 상대가 친 것을 보고 짐작한 패를 기준으로 계산했어요.', principles: ['range_thinking'] };
     let html = `<div class="reveal final"><h3>${PASS_KO[3]}</h3>
-      <p class="small muted">결정마다 "다른 걸 골랐다면"을 견줘 봐요. 숫자는 같은 선택을 여러 번 했을 때 평균으로 늘거나 주는 칩(EV)이에요. 접으면 0이고, 이미 낸 칩은 세지 않아요.<br>
+      <p class="small muted">결정마다 다른 선택지의 기댓값(EV)을 비교해 봐요. EV는 같은 선택을 여러 번 했을 때 평균으로 늘거나 주는 칩이에요. 접으면 0이고, 이미 낸 칩은 세지 않아요.<br>
       <b>내 시점</b>은 상대 패를 모르는 채로 계산한 값이에요. 이 칸으로 판단해요.
       <b class="muted">상대 패를 알았다면</b> 칸은 참고로만 보세요.</p>
       <h4>프리플랍 승률</h4><div class="eqlab"><span>${E.handName(me.cards)} ${pctI(pre)}</span><span>${pctI(1 - pre)} ${oppKnown ? E.handName(opp.cards) : '랜덤 핸드'}</span></div><div class="eqbar" aria-hidden="true"><span style="width:${pre * 100}%"></span><span style="width:${(1 - pre) * 100}%"></span></div>
@@ -2077,10 +2078,12 @@
         <div class="facts"><div>팟<b>${fmt(L.pot)}</b></div><div>콜 금액<b>${fmt(L.toCall)}</b></div>${L.toCall ? `<div>본전 승률<b>${nOf(L.toCall / (L.pot + L.toCall))}</b></div>` : ''}<div>상대가 들 만한 패에 이길 확률<b>${pctI(eqRange)}</b></div>${oppKnown ? `<div>상대의 실제 패에 이길 확률<b>${pctI(eqA)}</b></div>` : ''}</div>
         <table class="tbl"><tr><th>선택</th><th class="ev">내 시점</th><th class="muted ev">상대 패를 알았다면</th><th class="flow">이렇게 흘러가요 <small class="muted">내 시점, 상대 패 하나를 예로</small></th></tr>
         ${rows.map(x => { const { o, r, r3 } = x; return `<tr class="${x === best ? 'best' : ''}${isMine(x) ? ' mine' : ''}"><td><b>${o.label}</b>${o.to && o.act !== 'call' ? ' ' + fmt(o.to) : ''}${isPro(x) ? ' <span class="badge pro">프로</span>' : ''}${isMine(x) ? ' <span class="badge me">나</span>' : ''}${x === best ? (evClear ? ' <span class="badge best">가장 좋은 선택</span>' : ` <span class="badge warn" title="1·2위 차이 ${(evGap / s0.bb).toFixed(1)}BB가 계산 오차(±${(evTol / s0.bb).toFixed(1)}BB) 안이라 어느 쪽이 낫다고 말할 수 없어요">1·2위가 비슷해요</span>`) : ''}${limitSet.has(x) ? ' <span class="badge warn">믿기 어려운 값</span>' : ''}</td>
-          <td class="ev ${r.ev >= 0 ? 'pos' : 'neg'}"><b>${sgnAmt(r.ev, s0.bb)}</b>${evBar(r.ev, evMax)}${r.modelFolds ? `<small>상대가 들 만한 패 ${FP_SAMPLES}가지 중 ${nFold(r)}가지는 접는다고 봤어요</small>` : ''}</td>
+          <td class="ev ${r.ev >= 0 ? 'pos' : 'neg'}"><b>${sgnAmt(r.ev, s0.bb)}</b>${evBar(r.ev, evMax)}${r.modelFolds ? `<small>폴드 가정 ${nFold(r)}/${FP_SAMPLES}</small>` : ''}</td>
           <td class="ev muted">${r3 ? sgnAmt(r3.ev, s0.bb) : '—'}</td>
-          <td class="small flow">${r.path}</td></tr><tr class="flow-row"><td colspan="3">${r.path}</td></tr>`; }).join('')}
+          <td class="small flow">${r.path}</td></tr>`; }).join('')}
         </table>
+        <p class="small muted">'내 시점' 값은 상대가 들 만한 패 ${FP_SAMPLES}가지로 계산한 평균이에요.<span class="flow"> 오른쪽 흐름은 그중 한 패를 예로 든 계산이라, 그 식의 답은 평균과 달라요.</span></p>
+        ${rows.some(x => x.r.modelFolds) ? `<p class="small muted">폴드 가정: 상대가 들 만한 패 ${FP_SAMPLES}가지로 계산했을 때, 그중 접는다고 본 패의 수예요.</p>` : ''}
         ${limitSet.size ? `<p class="small muted">⚠ <b>믿기 어려운 값</b>: 컴퓨터 상대가 절반 넘게 접는다고 보고 계산한 값이에요. 사람도 그렇게 접을지는 알 수 없어서 '가장 좋은 선택'을 고를 때 뺐어요.</p>` : ''}
         ${a.why || a.analysis ? `<details class="ana-pro"><summary>② 프로 해설 다시 보기</summary><p class="small">${a.why || '-'}</p>${tags(a.principles)}${analysisBlock(a, L)}</details>` : ''}
         ${(() => { const say = [], mj = mine && mine.judge, MQ = { ok: '좋은 결정', close: '아슬아슬한 결정', overCall: '비싼 콜', overFold: '아까운 폴드' };

@@ -1481,3 +1481,7 @@ svg.ca g, svg.ca path, svg.ca circle, svg.ca line, svg.ca rect { transform-box: 
   body:has(#panel .br-mini) #view-game { padding-bottom: 152px !important; }
   html:has(#panel .br-mini) { scroll-padding-bottom: 162px !important; }
 }
+/* 회의 #20: 가격 문항의 숫자 한 줄 */
+.price-steps { margin: 6px 0 8px; }
+.price-steps p { margin: 0 0 4px; }
+.price-line { font-size: 15px; line-height: 1.6; word-break: keep-all; }

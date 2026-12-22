@@ -90,8 +90,8 @@
     const sd = n ? Math.sqrt(sxx / n) : 0, b = sxx > 0 ? sxy / sxx : 1;
     const ok = n >= 15 && sd >= 0.08, lv = !ok ? 'collect' : b < 0.3 && n >= 30 ? 'pattern' : (b < 0.4 || (on && b < 0.5)) ? 'signal' : 'off';
     return { id: 'read', kind: 'warn', rung: 2, lv, P: ok ? Math.min(1, Math.max(0, (0.6 - b) / 0.4)) : 0, n, need: 15, have: n, b, loss: 0,
-      text: '상대 패가 달라져도 적는 승률이 비슷비슷해요.',
-      next: '승률을 적기 전에 “이 상대는 뭘 들고 여기까지 왔지?”부터 떠올려 봐요.', art: 'gauge' };
+      text: '상대 패가 달라져도 예상 승률이 비슷비슷해요.',
+      next: '승률을 예상하기 전에 “이 상대는 뭘 들고 여기까지 왔지?”부터 떠올려 봐요.', art: 'gauge' };
   }
   // M5 생각 단계: 내가 고른 결정적 단계와 같은 장면 프로의 단계(관찰형으로만, 프로가 정답은 아님). 통계·학습과학 안.
   function mSteps(log, on) {
@@ -102,7 +102,7 @@
     const hit = top && D.length >= 10 && top[1] >= 4 && top[1] / M.length >= 0.4;
     const [pro, me] = top ? top[0].split('>') : ['', ''];
     return { id: 'steps', kind: 'warn', rung: 2, lv: D.length < 10 ? 'collect' : hit ? (D.length >= 30 ? 'pattern' : 'signal') : 'off', P: hit ? 0.85 : 0, n: D.length, need: 10, have: D.length, loss: 0,
-      text: hit ? `같은 장면에서 프로가 가장 크게 본 것은 ‘${nm(pro)}’, 내가 본 것은 ‘${nm(me)}’였어요 (${frac(top[1], D.length)}).` : '',
+      text: hit ? `같은 장면에서 프로가 가장 중요하게 본 기준은 ‘${nm(pro)}’, 내가 본 기준은 ‘${nm(me)}’였어요 (${frac(top[1], D.length)}).` : '',
       next: hit ? `다음 판에는 ‘${nm(pro)}’부터 떠올려 봐요. 정답은 아니고, 다르게 보는 연습이에요.` : '', art: 'ladder' };
   }
   // M6 공격성 기울기. 연구 근거는 없고 기준선 비교 — 셋 다 '경향'으로만 말하자고 함.
@@ -122,8 +122,8 @@
     const F = log.filter(l => l.belief && !l.belief.hint && l.belief.implied === 'fold' && l.judge && l.judge.m != null);
     const x = F.filter(l => callLike(l) && l.judge.m < -l.judge.tol).length, P = F.length ? pOver(x, F.length, 0.3) : 0;
     return { id: 'hope', kind: 'warn', rung: 1, lv: level(P, F.length, 8, on), P, n: F.length, need: 8, have: F.length, loss: F.filter(l => callLike(l) && l.judge.type === 'overCall').reduce((s, l) => s + (l.judge.lossBB || 0), 0),
-      text: `내가 적은 승률대로라면 폴드인데 콜한 적이 있어요 (${frac(x, F.length)}).`,
-      next: '적은 승률이 본전보다 낮으면 접어 봐요. 콜하고 싶다면 승률부터 다시 생각해 봐요.', art: 'note' };
+      text: `내가 예상한 승률대로라면 폴드인데 콜한 적이 있어요 (${frac(x, F.length)}).`,
+      next: '예상한 승률이 본전보다 낮으면 접어 봐요. 콜하고 싶다면 승률부터 다시 생각해 봐요.', art: 'note' };
   }
 
   // ---------------- 강점(늘 한 장) ----------------
@@ -135,19 +135,19 @@
     if (b.length === 10 && a.length === 10) { const ra = a.filter(isBad).length, rb = b.filter(isBad).length;
       if (rb - ra >= 2) out.push({ id: 'good-trend', kind: 'good', rung: 0, lv: 'tip', text: `아쉬운 결정이 줄었어요 (그 전 10번 중 ${rb}번 → 최근 10번 중 ${ra}번).`, next: '지금처럼, 결정할 때마다 이유를 한 줄로 말해 봐요.', art: 'sprout' }); }
     const C = log.filter(l => l.belief && l.belief.coherent != null && !l.belief.hint).slice(-15), co = C.filter(l => l.belief.coherent).length;
-    if (C.length >= 10 && co / C.length >= 0.8) out.push({ id: 'good-coh', kind: 'good', rung: 2, lv: 'tip', text: `적은 승률과 실제 행동이 잘 맞아요 (${frac(co, C.length)}).`, next: '다음은 그 승률을 더 정확하게. 상대가 들 만한 패부터 좁혀 봐요.', art: 'sprout' });
+    if (C.length >= 10 && co / C.length >= 0.8) out.push({ id: 'good-coh', kind: 'good', rung: 2, lv: 'tip', text: `예상한 승률과 실제 행동이 잘 맞아요 (${frac(co, C.length)}).`, next: '다음은 그 승률을 더 정확하게. 상대가 들 만한 패부터 좁혀 봐요.', art: 'sprout' });
     if (rush.good) out.push({ id: 'good-fast', kind: 'good', rung: 1, lv: 'tip', text: `빨리 골라도 아슬아슬한 자리를 잘 맞혔어요 (${frac(rush.fastOk, rush.fastN)}).`, next: '다만 팟이 클 때는 한 번 더 생각해 봐요.', art: 'sprout' });
     return out;
   }
 
   const DEFAULTS = n => [
-    { id: 'd-price', kind: 'tip', rung: 1, lv: 'tip', text: '콜 전에 “본전이 되려면 몇 %는 이겨야 하지?”부터.', next: '콜값 ÷ (팟 + 콜값) = 본전 승률. 이것 하나면 첫 칸이에요.', art: 'scale' },
+    { id: 'd-price', kind: 'tip', rung: 1, lv: 'tip', text: '콜 전에 “손해 보지 않으려면 최소 몇 % 이겨야 하지?”부터.', next: '콜값 / (팟 + 콜값) = 본전 승률. 이것 하나면 1단계예요.', art: 'scale' },
     { id: 'd-result', kind: 'tip', rung: 0, lv: 'tip', text: '결과보다 이유가 공부예요. 잘 콜해도 질 수 있어요.', next: '콜한 판이 끝나면 “🎲 운이었나?” 칸에서 결정의 몫과 결과의 몫을 나눠 보여 드려요.', art: 'coin' },
     { id: 'd-collect', kind: 'tip', rung: 0, lv: 'collect', text: `판이 쌓이면 내 습관을 찾아 알려 드릴게요 (${Math.min(n, 5)}/5판).`, next: '한 판 한 판의 결정이 실시간으로 저장되고 있어요.', art: 'notebook' }];
 
   function ladderTip(ld) {
     if (!ld || !ld.rung) return null;
-    return { id: 'ladder-' + ld.i, kind: 'tip', rung: ld.i + 1, lv: 'tip', text: `지금 연습하는 칸은 ${ld.i + 1}칸 ‘${ld.rung.name}’${ieyo(ld.rung.name)}.`, next: `다음 판에서 물어볼 것: “${ld.rung.q}”`, art: 'ladder' };
+    return { id: 'ladder-' + ld.i, kind: 'tip', rung: ld.i + 1, lv: 'tip', text: `지금 연습 중인 단계는 ${ld.i + 1}단계 ‘${ld.rung.name}’${ieyo(ld.rung.name)}.`, next: `다음 판에서 물어볼 것: “${ld.rung.q}”`, art: 'ladder' };
   }
 
   // 켜짐 기억(히스테리시스). 같은 기기의 localStorage에만 둔다
@@ -182,7 +182,7 @@
     if (S.length) cards.push(S[(nPlays + log.length) % S.length]);
     else { const c = M.filter(m => m.lv === 'collect' && m.need && m.have > 0).sort((a, b) => b.have / b.need - a.have / a.need)[0];
       cards.push(c ? { id: 'collect-' + c.id, kind: 'tip', rung: c.rung, lv: 'collect', text: `습관을 하나 더 살펴보고 있어요 (${c.have}/${c.need}).`, next: '판이 쌓일수록 조언이 정확해져요. 몇 판으로는 연습 신호일 뿐이에요.', art: 'notebook' }
-        : { id: 'good-steady', kind: 'good', rung: 0, lv: 'tip', text: '지금 기록에서 눈에 띄게 흔들리는 습관은 없어요.', next: '다음 칸의 질문을 하나 더 떠올려 봐요.', art: 'sprout' }); }
+        : { id: 'good-steady', kind: 'good', rung: 0, lv: 'tip', text: '지금 기록에서 눈에 띄게 흔들리는 습관은 없어요.', next: '다음 단계의 질문을 하나 더 떠올려 봐요.', art: 'sprout' }); }
     // 5) 남는 자리는 사다리 칸 팁
     if (cards.length < 4) { const t = ladderTip(opts.ladder); if (t) cards.push(t); }
     if (cards.length < 3) cards.push(DEFAULTS(nPlays)[1]);

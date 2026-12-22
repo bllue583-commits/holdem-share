@@ -42,7 +42,7 @@
       const a = arrange(fmt(need), [fmt(w1), fmt(w2)], seed + 'po');
       const fb = bbFmt(bb); return { q: `콜 ${fb(L.toCall)}의 본전 승률(팟 오즈)은? (현재 팟 ${fb(L.pot)})`,
         options: a.options, answer: a.answer,
-        explain: `본전 승률 = 콜 금액 ÷ (팟 + 콜 금액) = ${fb(L.toCall)} ÷ ${fb(L.pot + L.toCall)} = ${fmt(need)}. 흔한 실수: 콜 ÷ 팟(${fmt(wrong1)})로 계산하는 것.${allinish ? '' : ` ${Sim.isIP(S, p) ? '인 포지션이라 에쿼티를 거의 다 실현할 수 있어요.' : `아웃 오브 포지션이라 실현률(약 ${Math.round(R * 100)}%)을 감안하면 실제로는 약 ${fmt(need / R)}가 필요해요.`}`}`,
+        explain: `본전 승률 = 콜 금액 / (팟 + 콜 금액) = ${fb(L.toCall)} / ${fb(L.pot + L.toCall)} = ${fmt(need)}. 흔한 실수: 콜 / 팟(${fmt(wrong1)})로 계산하는 것.${allinish ? '' : ` ${Sim.isIP(S, p) ? '인 포지션이라 에쿼티를 거의 다 실현할 수 있어요.' : `아웃 오브 포지션이라 실현률(약 ${Math.round(R * 100)}%)을 감안하면 실제로는 약 ${fmt(need / R)}가 필요해요.`}`}`,
         principles: ['pot_odds', 'equity_realization'] };
     }
     const eff = Math.min(S.stacks[0] + S.committed[0], S.stacks[1] + S.committed[1]) - Math.min(S.committed[0], S.committed[1]);
@@ -50,9 +50,9 @@
     const f = x => x < 1 ? x.toFixed(2) : x.toFixed(1);
     const a = arrange(f(spr), [f(spr * 2.2 + 0.4), f(spr / 2.5)], seed + 'spr');
     const effBB = (Math.min(S.stacks[0] + S.committed[0], S.stacks[1] + S.committed[1]) / bb).toFixed(1);
-    return { q: `현재 SPR(유효 스택 ÷ 팟)은 약 얼마일까요? (팟 ${bbFmt(bb)(L.pot)}, 유효 스택 약 ${effBB}BB)`,
+    return { q: `현재 SPR(유효 스택 / 팟)은 약 얼마일까요? (팟 ${bbFmt(bb)(L.pot)}, 유효 스택 약 ${effBB}BB)`,
       options: a.options, answer: a.answer,
-      explain: `SPR = ${bbFmt(bb)(eff)} ÷ ${bbFmt(bb)(L.pot)} ≈ ${f(spr)}. ${spr < 2 ? 'SPR이 낮아 탑페어급이면 사실상 스택을 걸 각오를 하는 구간이에요.' : spr < 6 ? '중간 SPR: 투페어 이상이면 스택을 걸 만하고, 원페어는 신중해야 해요.' : 'SPR이 높아 원페어로 큰 팟을 만들면 위험하고, 임플라이드 오즈·포지션이 중요해요.'}`,
+      explain: `SPR = ${bbFmt(bb)(eff)} / ${bbFmt(bb)(L.pot)} ≈ ${f(spr)}. ${spr < 2 ? 'SPR이 낮아 탑페어급이면 사실상 스택을 걸 각오를 하는 구간이에요.' : spr < 6 ? '중간 SPR: 투페어 이상이면 스택을 걸 만하고, 원페어는 신중해야 해요.' : 'SPR이 높아 원페어로 큰 팟을 만들면 위험하고, 임플라이드 오즈·포지션이 중요해요.'}`,
       principles: ['spr', 'stack_depth'] };
   }
 
@@ -94,8 +94,8 @@
 
   // ---------- 계산 과정 문항 (2026-11-30 회의 채택, 암산 근사 기준으로 허용 오차 완화) ----------
   const f1 = x => (x * 100).toFixed(1) + '%', fd = n => Math.round(n).toLocaleString();   // fd: 상금($) 표기
-  const bbFmt = bb => n => (+(n / bb).toFixed(1)) + 'BB';   // 문항 속 금액은 BB (회의 #5). 회의 #17 F-08: 식 안이라 100BB 이상도 소수 한 자리
-  const bbNum = bb => n => +(n / bb).toFixed(1);             // 화면에 적힌 그 값(식과 답을 맞출 때)
+  const bbFmt = bb => n => (Math.round(n / bb * 10) / 10) + 'BB';   // 문항 속 금액은 BB (회의 #5). 회의 #17 F-08: 식 안이라 100BB 이상도 소수 한 자리
+  const bbNum = bb => n => Math.round(n / bb * 10) / 10;             // 화면에 적힌 그 값(식과 답을 맞출 때)
   const money = s => { const m = String(s || '').replace(/[^0-9.]/g, ''); return m ? +m : null; };
   function farEnough(vals, unit) { // 보기끼리 3%p(금액은 10%) 이상 차이
     for (let i = 0; i < vals.length; i++) for (let j = i + 1; j < vals.length; j++) {
@@ -129,16 +129,16 @@
       const need = C / (P + C), w1 = C / P;
       const facingRaise = myC > 0;
       const w2 = facingRaise ? opC / (P - myC + opC) : (P - C > 0 ? C / (P - C) : need * 2);
-      const w2lab = facingRaise ? `상대의 총 베팅액(${fc(opC)})을 그대로 콜 금액으로: ${fc(opC)} ÷ (팟 − 내가 낸 ${fc(myC)} + ${fc(opC)})` : `베팅 ÷ 베팅 전 팟 = ${fc(C)} ÷ ${fc(P - C)}`;
+      const w2lab = facingRaise ? `상대의 총 베팅액(${fc(opC)})을 그대로 콜 금액으로: ${fc(opC)} / (팟 − 내가 낸 ${fc(myC)} + ${fc(opC)})` : `베팅 / 베팅 전 팟 = ${fc(C)} / ${fc(P - C)}`;
       const vals = [need, w1, w2], far = farEnough(vals, '%');
       const why1 = `이기면 내 콜 ${fc(C)}도 돌아오니 나누는 수에 콜을 더해야 해요. 지금 팟으로만 나누면 기준이 ${f1(w1)}로 실제보다 높아 보여서, 콜해야 할 패를 접게 돼요.`;
-      const why2 = facingRaise ? `상대의 총 베팅액을 그대로 콜로 셌어요. 내가 이미 낸 ${fc(myC)}는 빼고, 더 내야 하는 ${fc(C)}만 콜 금액이에요.` : '베팅 ÷ 베팅 전 팟은 상대 베팅이 팟의 몇 %인지(크기)예요. 본전 승률이 아니에요.';
-      const opts = far ? [`콜 ÷ (팟 + 콜) = ${fc(C)} ÷ ${fc(P + C)}`, [{ t: `콜 ÷ 현재 팟 = ${fc(C)} ÷ ${fc(P)}`, why: why1 }, { t: w2lab, why: why2 }]]
-        : [`콜 ÷ (팟 + 콜)`, [{ t: '콜 ÷ 현재 팟', why: why1 }, { t: facingRaise ? '상대 총 베팅액 ÷ (팟 + 상대 총 베팅액)' : '베팅 ÷ 베팅 전 팟', why: why2 }]];
+      const why2 = facingRaise ? `상대의 총 베팅액을 그대로 콜로 셌어요. 내가 이미 낸 ${fc(myC)}는 빼고, 더 내야 하는 ${fc(C)}만 콜 금액이에요.` : '베팅 / 베팅 전 팟은 상대 베팅이 팟의 몇 %인지(크기)예요. 본전 승률이 아니에요.';
+      const opts = far ? [`콜 / (팟 + 콜) = ${fc(C)} / ${fc(P + C)}`, [{ t: `콜 / 현재 팟 = ${fc(C)} / ${fc(P)}`, why: why1 }, { t: w2lab, why: why2 }]]
+        : [`콜 / (팟 + 콜)`, [{ t: '콜 / 현재 팟', why: why1 }, { t: facingRaise ? '상대 총 베팅액 / (팟 + 상대 총 베팅액)' : '베팅 / 베팅 전 팟', why: why2 }]];
       const r = C / Math.max(1, P - C);
-      out.push(mkCalc('pot_odds', `가운데에 ${fc(P)}가 있고(상대 베팅 포함) 내가 낼 콜은 ${fc(C)}예요. 콜해서 본전이 되려면 최소 몇 %는 이겨야 할까요? 맞는 계산을 고르세요.${excess ? ` (상대 올인 중 내가 받을 수 없는 ${fc(excess)}는 이미 뺐어요)` : ''}`,
+      out.push(mkCalc('pot_odds', `가운데에 ${fc(P)}가 있고(상대 베팅 포함) 내가 낼 콜은 ${fc(C)}예요. 콜해서 손해 보지 않으려면 승률이 최소 몇 %는 돼야 할까요? 맞는 계산을 고르세요.${excess ? ` (상대 올인 중 내가 받을 수 없는 ${fc(excess)}는 이미 뺐어요)` : ''}`,
         opts[0], opts[1], { value: need * 100, unit: '%', tolerance: 4 },
-        `가운데에는 이미 ${fc(P)}가 있어요. 내가 ${fc(C)}를 넣고 이기면 ${fc(P + C)}를 가져오는데, 그중 ${fc(C)}는 원래 내 칩이에요. 그래서 ${fc(C)} ÷ ${fc(P + C)} = <b>${f1(need)}</b>, 그만큼만 이겨도 본전이에요.${facingRaise ? ' 레이즈를 마주했을 때는 이미 낸 내 칩은 빼고 "더 내야 하는 금액"만 콜 금액으로 세어요.' : ''}${far ? '' : ' (보기 값이 서로 비슷해서 이번에는 식만 보여 드렸어요.)'}`,
+        `가운데에는 이미 ${fc(P)}가 있어요. 내가 ${fc(C)}를 넣고 이기면 ${fc(P + C)}를 가져오는데, 그중 ${fc(C)}는 원래 내 칩이에요. 그래서 ${fc(C)} / ${fc(P + C)} = <b>${f1(need)}</b>, 그만큼만 이겨도 본전이에요.${facingRaise ? ' 레이즈를 마주했을 때는 이미 낸 내 칩은 빼고 "더 내야 하는 금액"만 콜 금액으로 세어요.' : ''}${far ? '' : ' (보기 값이 서로 비슷해서 이번에는 식만 보여 드렸어요.)'}`,
         ['pot_odds'], seed, `베팅 크기로 외우기: ⅓팟→20%, ½팟→25%, ⅔팟→28.5%, 팟→33%, 2배 팟→40%. 지금 베팅은 팟의 약 ${(r * 100).toFixed(0)}%.`));
     }
     // 3) 헤즈업 ICM은 선형
@@ -170,7 +170,7 @@
           const lab = flop && allinish ? '두 장을 다 보니까 아웃 × 4쯤' : '한 장만 보니까 아웃 × 2쯤';
           if (farEnough([correct, w1, w2], '%')) out.push(mkCalc('outs', `스트레이트나 플러시를 완성시켜 주는 카드(아웃)가 ${outs}장 남아 있어요. ${flop && allinish ? '올인이라 남은 두 장을 다 봐요. 완성될 확률은 얼마쯤일까요?' : '이번 콜로는 카드 한 장만 더 볼 수 있어요. 완성될 확률은 얼마쯤일까요?'}`,
             lab, [{ t: flop && allinish ? '한 장만 본다고 치고 아웃 × 2쯤' : '두 장 다 본다고 치고 아웃 × 4쯤', why: flop && allinish ? '올인이라 턴과 리버를 둘 다 봐요. 한 장 기준(× 2)은 확률을 반쯤으로 낮춰 봐요.' : '이번 콜로 확실히 보는 건 한 장뿐이에요. 다음 장에서 상대가 또 베팅할 수 있어서 × 4는 너무 좋게 봐요.' },
-              { t: `아웃 ${outs}장 대 나머지 ${unseen - outs}장, 이 비율을 그대로 %로`, why: `'${outs} 대 ${unseen - outs}'는 비율(오즈)이지 확률이 아니에요. 확률은 아웃 ÷ 남은 카드 전체예요.` }],
+              { t: `아웃 ${outs}장 대 나머지 ${unseen - outs}장, 이 비율을 그대로 %로`, why: `'${outs} 대 ${unseen - outs}'는 비율(오즈)이지 확률이 아니에요. 확률은 아웃 / 남은 카드 전체예요.` }],
             { value: correct * 100, unit: '%', tolerance: 4 },
             `정확히 계산하면 ${f1(correct)}예요. ${flop && allinish ? '올인이면 마지막 카드까지 다 보니까 × 4로 어림해요.' : '올인이 아니면 다음 카드에서 상대가 또 베팅할 수 있어요. 지금 콜로 확실히 볼 수 있는 건 한 장뿐이라 × 2로 어림해요. 여기서 × 4를 쓰면 실제보다 좋게 봐서 <b>너무 많이 따라가게</b> 돼요. × 2는 다음 한 장에 완성될 확률이라 바닥값이고, 풀이에 나오는 승률은 끝까지 갔을 때의 값이에요. 실제는 그 두 값 사이에 있어요.'} '${outs} 대 ${unseen - outs}'는 확률이 아니라 비율이라 그대로 %로 읽으면 안 돼요.`,
             ['rule_of_2_4', 'implied_odds'], seed, '한 장이면 아웃 × 2, 두 장이면 아웃 × 4. 아웃이 8장을 넘으면 × 4는 조금 넉넉하게 나오니 살짝 깎아서 생각하세요.'));
@@ -188,7 +188,7 @@
         const fe = -K / (P0 - K), w1 = R / (R + P0), anteDead = (hand.blinds.ante || 0) + (hand.deadMoney || 0);
         const P1 = P0 - anteDead, K1 = e * (P1 + R + Cc) - R, w2 = anteDead && K1 < 0 ? -K1 / (P1 - K1) : 1 - e;
         if (farEnough([fe, w1, w2], '%')) out.push(mkCalc('shove_fe', `${effBB.toFixed(1)}BB에서 올인(실제로 거는 금액 ${fc(R)})할 때, 손해를 보지 않으려면 상대가 최소 몇 % 폴드해야 할까요? (팟 ${fc(P0)}, 콜당했을 때 승률 약 ${pct(e)})`,
-          `콜당했을 때의 손실 K = 승률×(팟+내 올인+상대 콜) − 내 올인 → FE = −K ÷ (팟 − K)`, [{ t: '순수 블러프 공식: 내 올인 ÷ (내 올인 + 팟)', why: '콜당하면 한 번도 못 이긴다고 본 식이에요. 콜당해도 이기는 판이 있으니 필요한 폴드율은 그보다 낮아요.' },
+          `콜당했을 때의 손실 K = 승률×(팟+내 올인+상대 콜) − 내 올인 → FE = −K / (팟 − K)`, [{ t: '순수 블러프 공식: 내 올인 / (내 올인 + 팟)', why: '콜당하면 한 번도 못 이긴다고 본 식이에요. 콜당해도 이기는 판이 있으니 필요한 폴드율은 그보다 낮아요.' },
             anteDead ? { t: '앤티·데드머니를 빼고 계산', why: '앤티와 데드머니도 상대가 접으면 내가 가져가는 팟이에요. 빼면 쇼브를 실제보다 나쁘게 봐요.' } : { t: '1 − 콜당했을 때 승률', why: '지는 확률일 뿐, 팟 크기와 거는 금액을 따지지 않은 값이에요.' }],
           { value: fe * 100, unit: '%', tolerance: 5 },
           `K = ${pct(e)} × ${fc(P0 + R + Cc)} − ${fc(R)} = ${fc(K)}, 손익분기 FE = ${f1(fe)}. 순수 블러프 공식(${f1(w1)})은 콜당해도 이길 확률을 무시해 쇼브를 너무 비관적으로 봐요(=과다 폴드).`,
@@ -200,8 +200,8 @@
     if (S.street === 'river' && C > 0 && myC === 0) {
       const Ppre = P - C, mdf = Ppre / (Ppre + C), w1 = 1 - C / (P + C), w2 = 1 - C / Math.max(1, Ppre);
       if (farEnough([mdf, w1, w2], '%')) out.push(mkCalc('mdf', `상대가 ${fc(Ppre)} 팟에 ${fc(C)}를 베팅했어요. 상대의 블러프가 자동으로 이득을 못 보게 하려면 내 레인지 중 최소 몇 %를 계속(콜·레이즈)해야 할까(MDF)?`,
-        `베팅 전 팟 ÷ (베팅 전 팟 + 베팅) = ${fc(Ppre)} ÷ ${fc(Ppre + C)}`, [{ t: `1 − 팟 오즈 = 1 − ${fc(C)} ÷ ${fc(P + C)}`, why: '내 콜의 본전 승률에서 나온 값이에요. MDF는 상대 블러프가 본전이 되는 폴드율에서 나와요(나누는 수가 베팅 전 팟 + 베팅).' },
-          { t: `1 − 베팅 ÷ 베팅 전 팟`, why: '베팅이 팟의 몇 %인지(크기)를 1에서 뺀 값이라, 베팅이 팟보다 크면 0 아래로 내려가요. 계속해야 하는 비율이 아니에요.' }], null,
+        `베팅 전 팟 / (베팅 전 팟 + 베팅) = ${fc(Ppre)} / ${fc(Ppre + C)}`, [{ t: `1 − 팟 오즈 = 1 − ${fc(C)} / ${fc(P + C)}`, why: '내 콜의 본전 승률에서 나온 값이에요. MDF는 상대 블러프가 본전이 되는 폴드율에서 나와요(나누는 수가 베팅 전 팟 + 베팅).' },
+          { t: `1 − 베팅 / 베팅 전 팟`, why: '베팅이 팟의 몇 %인지(크기)를 1에서 뺀 값이라, 베팅이 팟보다 크면 0 아래로 내려가요. 계속해야 하는 비율이 아니에요.' }], null,
         `MDF = ${f1(mdf)} (상대 블러프의 손익분기 폴드율 α = ${f1(1 - mdf)}). 단, MDF는 내 <b>레인지 전체</b>의 기준이지 이 핸드 하나의 정답이 아니에요 — 이번 핸드가 레인지의 아래쪽이면 접는 게 맞을 수 있어요. 세션 전체 폴드 비율 진단에 써요.`,
         ['mdf', 'bluff_alpha'], seed, '반팟 베팅 → 67% 방어, 팟 베팅 → 50% 방어.'));
     }
@@ -213,12 +213,12 @@
       // 회의 #17 F-18: BB 앤티 오답은 남은 인원 n명분(3명 남은 판에 '9명분'이 나오지 않게). 값이 정답과 너무 가까우면 'BB × 2'로 바꾼다
       const w1 = mine / bb, wAnte = hand.blinds.anteType === 'bb' && ante ? mine / (sb + bb + ante * n) : null, wBB2 = mine / (bb * 2);
       const useAnte = wAnte != null && farEnough([M, w1, wAnte], 'bb'), w2 = useAnte ? wAnte : wBB2;
-      const w2o = useAnte ? { t: `BB 앤티를 남은 ${n}명 모두 낸다고 곱해서`, why: 'BB 앤티는 빅 블라인드 한 사람이 한 번만 내요. 인원수만큼 곱하면 한 바퀴 비용이 부풀어요.' } : { t: '스택 ÷ (BB × 2)', why: 'SB는 BB의 절반이고, 앤티도 빠졌어요. 한 바퀴에 실제로 나가는 칩으로 나눠야 해요.' };
+      const w2o = useAnte ? { t: `BB 앤티를 남은 ${n}명 모두 낸다고 곱해서`, why: 'BB 앤티는 빅 블라인드 한 사람이 한 번만 내요. 인원수만큼 곱하면 한 바퀴 비용이 부풀어요.' } : { t: '스택 / (BB × 2)', why: 'SB는 BB의 절반이고, 앤티도 빠졌어요. 한 바퀴에 실제로 나가는 칩으로 나눠야 해요.' };
       if (farEnough([M, w1, w2], 'bb')) out.push(mkCalc('m_ratio', `내 스택 ${fc(mine)}. M(한 바퀴 버틸 수 있는 횟수)은 약 얼마일까요? (SB ${fc(sb)}, BB ${fc(bb)}${ante ? `, 앤티 ${fc(ante)} ${hand.blinds.anteType === 'bb' ? 'BB 앤티' : '각자'}` : ''})`,
-        `스택 ÷ (SB + BB + 한 바퀴 앤티 ${fc(orbit - sb - bb)})`, [{ t: '스택 ÷ BB(=BB 수)', why: 'BB 수는 블라인드 한 번 값으로 나눈 거예요. M은 한 바퀴(SB + BB + 앤티)를 몇 번 버티는지예요.' }, w2o],
+        `스택 / (SB + BB + 한 바퀴 앤티 ${fc(orbit - sb - bb)})`, [{ t: '스택 / BB(=BB 수)', why: 'BB 수는 블라인드 한 번 값으로 나눈 거예요. M은 한 바퀴(SB + BB + 앤티)를 몇 번 버티는지예요.' }, w2o],
         { value: M, unit: '', tolerance: Math.max(0.5, M * 0.1) },
-        `M = ${fc(mine)} ÷ ${fc(orbit)} ≈ ${M.toFixed(1)} (유효 스택 ${effBB.toFixed(1)}BB). M이 10 아래면 푸시/폴드 구간에 가까워 '작게 오픈했다 접기'보다 '올인 또는 폴드'가 나아요.`,
-        ['stack_depth', 'push_fold_nash'], seed, '대략 M ≈ BB 수 ÷ 2.5 (BB 앤티 구조).'));
+        `M = ${fc(mine)} / ${fc(orbit)} ≈ ${M.toFixed(1)} (유효 스택 ${effBB.toFixed(1)}BB). M이 10 아래면 푸시/폴드 구간에 가까워 '작게 오픈했다 접기'보다 '올인 또는 폴드'가 나아요.`,
+        ['stack_depth', 'push_fold_nash'], seed, '대략 M ≈ BB 수 / 2.5 (BB 앤티 구조).'));
     }
     return out;
   }
@@ -260,7 +260,7 @@
     const lvl = rp.level === 'small' ? ' 상금 부담도 작고요.' : rp.level === 'medium' && !rp.eliminate ? ' 내 칩의 큰 몫이 걸려 상금 부담이 어느 정도 있지만, 이 가격 차이를 뒤집을 만큼은 아니에요.' : '';
     const over = m > tol, close = Math.abs(m) <= tol, scoredOver = over && j.scored !== false && (j.type == null || j.type === 'overFold');
     let key, why;
-    if (L.toCall && m < -tol) { key = 'price'; why = `상대가 들고 있을 만한 패들을 상대로 이길 확률은 ${eTxt}쯤인데, 본전이 되려면 ${pct(need)}는 이겨야 해요. 가격이 안 맞으니 접는 게 맞아요.`; }
+    if (L.toCall && m < -tol) { key = 'price'; why = `상대가 들고 있을 만한 패들을 상대로 이길 확률은 ${eTxt}쯤인데, 손해 보지 않으려면 ${pct(need)}는 이겨야 해요. 가격이 안 맞으니 접는 게 맞아요.`; }
     else if (close && elim) { key = 'icm'; why = `칩만 놓고 보면 이길 확률 ${eTxt}에 본전 승률 ${pct(need)}로 아슬아슬해요(차이 ${gap}%p). 이렇게 비슷할 때는 지면 탈락이라는 상금 부담이 폴드 쪽으로 기울게 해요.`; }
     else if (close) { key = m < 0 ? 'price' : 'range'; why = `칩만 놓고 보면 이길 확률 ${eTxt}에 본전 승률 ${pct(need)}로 아슬아슬해요(차이 ${gap}%p). 콜도 폴드도 큰 실수는 아니에요.${m >= 0 ? ' 접는다면 상대가 친 걸 보고 강한 패 쪽으로 읽었기 때문일 거예요.' : ''}`; }
     else if (j.type === 'icmHold') { key = 'icm'; why = `칩으로는 콜이 나아요(이길 확률 ${eTxt}, 본전 승률 ${pct(need)}). 그래도 지면 탈락이라, 상금 부담(버블 팩터)이 얼마나 크냐에 따라 폴드도 맞을 수 있는 자리예요${j.bf ? `(이 자리 추정 ${j.bf.lo}~${j.bf.hi}, 폴드가 맞으려면 ${j.bfStar} 이상)` : ''}.`; }
@@ -274,7 +274,7 @@
     if (fb && fb.trigger && key !== 'none') { correct = fb.trigger.length > 140 ? fb.trigger.slice(0, 137) + '…' : fb.trigger; why = `프로가 접은 이유예요. ${fb.trigger}${fb.whyNow ? ` ${fb.whyNow}` : ''}`; }
     // 보기마다 '왜 아닌가' 한 줄 (F-18)
     const WHY = {
-      price: m >= 0 ? `가격은 콜해도 되는 가격이었어요. 이길 확률 ${eTxt}가 본전 승률 ${pct(need)}보다 높았어요. 이걸 골랐다면 고칠 곳은 가격 계산이 아니라 내 승률 어림이에요.` : '가격만으로는 접을 만큼 모자라지 않았어요.',
+      price: m >= 0 ? `가격은 콜해도 되는 가격이었어요. 이길 확률 ${eTxt}가 본전 승률 ${pct(need)}보다 높았어요. 이걸 골랐다면 고칠 곳은 가격 계산이 아니라 내 승률 예측이에요.` : '가격만으로는 접을 만큼 모자라지 않았어요.',
       icm: !rp.eliminate ? '지금은 져도 탈락하지 않는 자리라, 이 이유는 맞지 않아요.' : over ? `상금 부담은 있지만, 칩으로 ${gap}%p 남는 콜을 뒤집을 만큼은 아니에요.` : '탈락 부담보다 가격이 먼저예요. 가격만으로도 접을 이유가 충분했어요.',
       range: key === 'price' ? '상대 패를 읽는 건 좋아요. 다만 여기서는 그 읽기를 넣어 셈한 이길 확률로도 가격이 안 맞아서, 가격이 더 직접적인 이유예요.' : over ? '상대가 친 걸 보고 좁힌 패들로 이미 셈했는데도 콜이 나았어요. 더 강하게 읽을 근거가 따로 있지 않다면 이유가 되기 어려워요.' : '상대 패 읽기는 이미 이길 확률에 들어 있어요.',
       none: '접을 이유가 있었어요. 위 해설을 보세요.',
@@ -300,7 +300,7 @@
     { id: 'situation', ko: '상황 — 스택 깊이·포지션·토너먼트 압박(ICM)' },
     { id: 'profile', ko: '상대 성향 — 이 선수의 스타일·리드·최근 흐름' },
     { id: 'range', ko: '상대 레인지 — 이 액션을 할 만한 핸드들' },
-    { id: 'myhand', ko: '내 핸드의 위치 — 내 레인지에서 강한 쪽인가 약한 쪽인가' },
+    { id: 'myhand', ko: '내 핸드 위치 — 내 레인지에서 강한 쪽인가 약한 쪽인가' },
     { id: 'price', ko: '가격 — 팟 오즈·본전 승률·실현률' },
     { id: 'goal', ko: '목적 — 밸류·블러프·보호·폴드 에쿼티' },
     { id: 'plan', ko: '다음 계획 — 다음 스트리트·팟 크기 관리' },
@@ -320,8 +320,8 @@
   }
   function qThink(action) {
     const ps = proStep(action);
-    return { thinking: true, q: '이 결정을 할 때 가장 크게 본 것은 무엇인가요? (정답은 없어요. ②에서 프로와 견줘 봐요)', options: STEPS.map(s => s.ko), stepIds: STEPS.map(s => s.id), answer: ps ? STEPS.findIndex(s => s.id === ps) : -1,
-      explain: ps ? `프로가 여기서 크게 본 것은 <b>${STEPS.find(s => s.id === ps).ko.split(' — ')[0]}</b>예요(해설 기준).` : '프로가 무엇을 크게 봤는지는 기록이 없어요.', principles: [] };
+    return { thinking: true, q: '이 결정을 할 때 가장 중요하게 본 기준은 무엇인가요? (정답은 없어요. ②에서 프로의 생각과 비교해 봐요)', options: STEPS.map(s => s.ko), stepIds: STEPS.map(s => s.id), answer: ps ? STEPS.findIndex(s => s.id === ps) : -1,
+      explain: ps ? `프로가 여기서 중요하게 본 기준은 <b>${STEPS.find(s => s.id === ps).ko.split(' — ')[0]}</b>예요(해설 기준).` : '프로가 무엇을 중요하게 봤는지는 기록이 없어요.', principles: [] };
   }
   // Q1 (베팅을 마주했을 때): 내 실현 승률이 필요 승률보다 높은가/비슷한가/낮은가 — 폴드 판정과 같은 기준
   function qVsNeed(S, hand, p, L, seed) {
@@ -329,10 +329,10 @@
     const allin = L.toCall >= S.stacks[p] || S.stacks[o] === 0;
     const eRaw = Sim.eqVsRange(me, Sim.rangeOf(S, o), S.board, 2500), R = Sim.realizeFactor(S, p, allin), e = eRaw * R;
     const need = L.toCall / (L.pot + L.toCall), m = e - need;
-    const opts = ['본전보다 확실히 높아요 → 콜할 만한 가격', '본전과 비슷해요(5%p 안쪽) → 아슬아슬한 가격', '본전보다 확실히 낮아요 → 비싼 가격'];
+    const opts = ['본전보다 확실히 높아요 → 콜할 만한 가격', '본전과 비슷해요(±5%p 이내) → 아슬아슬한 가격', '본전보다 확실히 낮아요 → 비싼 가격'];
     const k = m > 0.05 ? 0 : m < -0.05 ? 2 : 1;
     return { q: `상대가 들 만한 패에 내가 이길 확률은, 본전 승률 ${pct(need)}와 비교하면 어떤가요?${R < 1 ? ' (뒤에 나올 벳까지 생각해서)' : ''}`, options: opts, answer: k,
-      explain: `끝까지 가면 약 ${pct(eRaw)} 이겨요.${R < 1 ? ` 뒤에 벳이 더 남아 있어서 ${Sim.isIP(S, p) ? '조금' : '(먼저 행동하는 자리라 더)'} 깎으면 ${pct(e)}예요.` : ''} 본전은 ${pct(need)}라서 ${m > 0.05 ? '콜할 만한 가격이에요' : m < -0.05 ? '콜하기엔 비싼 가격이에요' : '아슬아슬해요'}.`,
+      explain: `${S.board.length === 5 ? '콜하면' : '끝까지 가면'} 약 ${pct(eRaw)} 이겨요.${R < 1 ? ` 뒤에 벳이 더 남아 있어서 ${Sim.isIP(S, p) ? '조금' : '(먼저 행동하는 자리라 더)'} 깎으면 ${pct(e)}예요.` : ''} 본전은 ${pct(need)}라서 ${m > 0.05 ? '콜할 만한 가격이에요' : m < -0.05 ? '콜하기엔 비싼 가격이에요' : '아슬아슬해요'}.`,
       principles: ['pot_odds', 'equity_realization', 'range_thinking'] };
   }
 
