@@ -195,7 +195,10 @@
     const ids = ['preflop_matchups'];
     let label, text;
     const nm1 = handName(h1), nm2 = handName(h2);
-    if (pa && pb) {
+    if (a[0] === b[0] && a[1] === b[1]) {   // K8o 대 K8o를 '지배 70:30'이라고 하던 것(회의 #19)
+      label = '같은 패끼리';
+      text = `${nm1} 대 ${nm2}: 숫자가 같은 패라 대부분 팟을 나눠 가져요. 한쪽만 플러시를 만들 때만 갈려요.`;
+    } else if (pa && pb) {
       label = '페어 vs 페어';
       text = `${nm1} 대 ${nm2}: 높은 페어가 약 80:20으로 크게 앞서요. 낮은 페어는 셋(트리플)을 맞춰야 하는데 두 장 남은 카드 중 하나가 나올 확률이 보드 5장 동안 약 19% 정도예요.`;
     } else if (pa || pb) {

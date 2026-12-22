@@ -505,7 +505,7 @@
     var min = Math.max(0, +o.min || 0);
     var max = Math.max(0, +o.max || 0);
     var step = Math.max(1, +o.step || 1);
-    var pot = 0;
+    var pot = 0, callTo = 0;
     var onChange = typeof o.onChange === 'function' ? o.onChange : null;
     if (min > max) min = max;
 
@@ -599,9 +599,9 @@
       var q = b.dataset.q;
       if (q === 'min' || q === 'clear') setValue(min);
       else if (q === 'allin') setValue(max);
-      else if (q === 'half') setValue(pot * 0.5);
-      else if (q === 'tq') setValue(pot * 0.75);
-      else if (q === 'pot') setValue(pot);
+      else if (q === 'half') setValue(callTo + pot * 0.5);
+      else if (q === 'tq') setValue(callTo + pot * 0.75);
+      else if (q === 'pot') setValue(callTo + pot);
     });
     slider.addEventListener('input', function () { setValue(slider.value); });
     function fromInput() { var v = parseFloat(input.value); if (!isFinite(v)) return; setValue(BB_SIZE > 0 ? v * BB_SIZE : v); }
@@ -623,7 +623,7 @@
         buildChips();
         setValue(value);
       },
-      setPot: function (p) { pot = Math.max(0, +p || 0); render(); },
+      setPot: function (p, base) { pot = Math.max(0, +p || 0); callTo = Math.max(0, +base || 0); render(); },   // base: 상대가 이번 스트리트에 낸 총액(레이즈할 때만 0보다 크다)
       destroy: function () { root.remove(); }
     };
   }

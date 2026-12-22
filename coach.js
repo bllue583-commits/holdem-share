@@ -79,8 +79,8 @@
     const n = Math.min(F.length, O.length), P = n ? pDiff(b(F), F.length, b(O), O.length, 0.15) : 0;
     const good = F.length >= 8 && b(F) / F.length <= 0.15;   // 빠르면서 정확: 강점으로 돌린다(학습과학 안)
     return { id: 'rush', kind: 'warn', rung: 1, lv: level(P, n, 8, on), P, n, need: 8, have: n, good, fastN: F.length, fastOk: F.length - b(F), loss: F.filter(isBad).reduce((s, l) => s + (l.judge.lossBB || 0), 0),
-      text: `빨리 누른 아슬한 결정에서 빗나감이 더 많았어요 (${frac(b(F), F.length)}).`,
-      next: '버튼 전에 사다리를 한 칸씩: 가격 → 상대 패 → 그다음에 선택.', art: 'hourglass' };
+      text: `아슬아슬한 자리에서 빨리 누르면 더 자주 틀렸어요 (${frac(b(F), F.length)}).`,
+      next: '버튼을 누르기 전에 가격, 상대 패 순서로 한 번씩 떠올려 봐요.', art: 'hourglass' };
   }
   // M4 읽기 해상도(Murphy 1973 분해의 해상도 쪽; Tetlock & Gardner 2015). 기존 '읽기 방향'(치우침) 타일과 다르게, 장면이 바뀔 때 내 승률이 따라 움직이는지.
   function mRead(log, on) {
@@ -102,8 +102,8 @@
     const hit = top && D.length >= 10 && top[1] >= 4 && top[1] / M.length >= 0.4;
     const [pro, me] = top ? top[0].split('>') : ['', ''];
     return { id: 'steps', kind: 'warn', rung: 2, lv: D.length < 10 ? 'collect' : hit ? (D.length >= 30 ? 'pattern' : 'signal') : 'off', P: hit ? 0.85 : 0, n: D.length, need: 10, have: D.length, loss: 0,
-      text: hit ? `같은 장면에서 프로는 ‘${nm(pro)}’을 먼저 봤고, 나는 ‘${nm(me)}’에 기댔어요 (${frac(top[1], D.length)}).` : '',
-      next: hit ? `다음 판엔 ‘${nm(pro)}’ 칸을 한 번 먼저 밟아 봐요. 정답이 아니라 다른 생각 길이에요.` : '', art: 'ladder' };
+      text: hit ? `같은 장면에서 프로가 가장 크게 본 것은 ‘${nm(pro)}’, 내가 본 것은 ‘${nm(me)}’였어요 (${frac(top[1], D.length)}).` : '',
+      next: hit ? `다음 판에는 ‘${nm(pro)}’부터 떠올려 봐요. 정답은 아니고, 다르게 보는 연습이에요.` : '', art: 'ladder' };
   }
   // M6 공격성 기울기. 연구 근거는 없고 기준선 비교 — 셋 다 '경향'으로만 말하자고 함.
   //   같은 자리에서 프로와 내가 엇갈린 결정만 본다(맥니마 검정처럼): a = 프로 벳·레이즈 & 나 체크·콜, b = 프로 체크·콜 & 나 벳·레이즈.
@@ -115,28 +115,28 @@
     const over = P2 > P1, P = Math.max(P1, P2), lv = level(P, n, 10, on);
     return { id: 'passive', kind: 'warn', rung: 4, lv, P, n, need: 10, have: n, loss: 0,
       text: over ? `프로와 엇갈린 자리에서 나만 벳·레이즈한 쪽이 많아요 (${frac(b, n)}).` : `프로와 엇갈린 자리에서 프로는 벳, 나는 체크·콜인 쪽이 많아요 (${frac(a, n)}).`,
-      next: over ? '벳 전에 “더 약한 패가 콜해 줄까, 더 좋은 패가 접어 줄까?”를 물어봐요.' : '강할 땐 “내가 벳하면 상대는 몇 번 접을까?”를 떠올려 봐요. 프로도 섞어 쳐요.', art: over ? 'brake' : 'push' };
+      next: over ? '벳 전에 “더 약한 패가 콜해 줄까, 더 좋은 패가 접어 줄까?”를 물어봐요.' : '패가 강하면 “더 약한 패가 콜해 줄까?”를 물어보고, 그렇다면 벳해 봐요.', art: over ? 'brake' : 'push' };
   }
   // M7 읽고도 한 콜: 내 읽기(액션 전에 잠근 승률)는 폴드를 말했는데 콜했고, 계산으로도 비쌌던 결정(포커 코치 안)
   function mHope(log, on) {
     const F = log.filter(l => l.belief && !l.belief.hint && l.belief.implied === 'fold' && l.judge && l.judge.m != null);
     const x = F.filter(l => callLike(l) && l.judge.m < -l.judge.tol).length, P = F.length ? pOver(x, F.length, 0.3) : 0;
     return { id: 'hope', kind: 'warn', rung: 1, lv: level(P, F.length, 8, on), P, n: F.length, need: 8, have: F.length, loss: F.filter(l => callLike(l) && l.judge.type === 'overCall').reduce((s, l) => s + (l.judge.lossBB || 0), 0),
-      text: `내가 적은 승률은 ‘폴드’였는데 콜한 결정이 있어요 (${frac(x, F.length)}).`,
-      next: '액션 전에 적은 내 승률을 믿어 봐요. 적은 숫자와 버튼이 같은 말을 하게.', art: 'note' };
+      text: `내가 적은 승률대로라면 폴드인데 콜한 적이 있어요 (${frac(x, F.length)}).`,
+      next: '적은 승률이 본전보다 낮으면 접어 봐요. 콜하고 싶다면 승률부터 다시 생각해 봐요.', art: 'note' };
   }
 
   // ---------------- 강점(늘 한 장) ----------------
   function strengths(log, rush) {
     const out = [];
     const P = log.filter(l => l.belief && l.belief.price).slice(-10), pr = P.filter(l => l.belief.price.ok).length;
-    if (P.length >= 8 && pr / P.length >= 0.8) out.push({ id: 'good-price', kind: 'good', rung: 1, lv: 'tip', text: `가격 계산이 손에 붙었어요 (최근 ${frac(pr, P.length)} 맞힘).`, next: '이제 그 본전 승률을 상대 패 읽기와 이어 봐요.', art: 'sprout' });
+    if (P.length >= 8 && pr / P.length >= 0.8) out.push({ id: 'good-price', kind: 'good', rung: 1, lv: 'tip', text: `본전 계산을 잘하고 있어요 (최근 ${frac(pr, P.length)} 맞힘).`, next: '이제 상대가 들 만한 패에 내가 얼마나 이길지 생각해 봐요.', art: 'sprout' });
     const J = log.filter(isJ), a = J.slice(-10), b = J.slice(-20, -10);
     if (b.length === 10 && a.length === 10) { const ra = a.filter(isBad).length, rb = b.filter(isBad).length;
-      if (rb - ra >= 2) out.push({ id: 'good-trend', kind: 'good', rung: 0, lv: 'tip', text: `채점된 결정의 빗나감이 줄었어요 (앞 10번 ${rb}번 → 최근 10번 ${ra}번).`, next: '이 흐름 그대로, 결정마다 이유 한 줄을 붙여 봐요.', art: 'sprout' }); }
+      if (rb - ra >= 2) out.push({ id: 'good-trend', kind: 'good', rung: 0, lv: 'tip', text: `아쉬운 결정이 줄었어요 (그 전 10번 중 ${rb}번 → 최근 10번 중 ${ra}번).`, next: '지금처럼, 결정할 때마다 이유를 한 줄로 말해 봐요.', art: 'sprout' }); }
     const C = log.filter(l => l.belief && l.belief.coherent != null && !l.belief.hint).slice(-15), co = C.filter(l => l.belief.coherent).length;
-    if (C.length >= 10 && co / C.length >= 0.8) out.push({ id: 'good-coh', kind: 'good', rung: 2, lv: 'tip', text: `적은 승률과 실제 행동이 잘 맞아요 (${frac(co, C.length)}).`, next: '다음은 그 승률이 얼마나 정확한지, 상대 패부터 좁혀 봐요.', art: 'sprout' });
-    if (rush.good) out.push({ id: 'good-fast', kind: 'good', rung: 1, lv: 'tip', text: `빠르게 고른 아슬한 결정도 정확했어요 (${frac(rush.fastOk, rush.fastN)}).`, next: '빠른 감각을 믿되, 큰 팟에선 사다리를 한 번 더 확인해요.', art: 'sprout' });
+    if (C.length >= 10 && co / C.length >= 0.8) out.push({ id: 'good-coh', kind: 'good', rung: 2, lv: 'tip', text: `적은 승률과 실제 행동이 잘 맞아요 (${frac(co, C.length)}).`, next: '다음은 그 승률을 더 정확하게. 상대가 들 만한 패부터 좁혀 봐요.', art: 'sprout' });
+    if (rush.good) out.push({ id: 'good-fast', kind: 'good', rung: 1, lv: 'tip', text: `빨리 골라도 아슬아슬한 자리를 잘 맞혔어요 (${frac(rush.fastOk, rush.fastN)}).`, next: '다만 팟이 클 때는 한 번 더 생각해 봐요.', art: 'sprout' });
     return out;
   }
 
@@ -181,8 +181,8 @@
     const S = strengths(log, M.find(m => m.id === 'rush') || {});
     if (S.length) cards.push(S[(nPlays + log.length) % S.length]);
     else { const c = M.filter(m => m.lv === 'collect' && m.need && m.have > 0).sort((a, b) => b.have / b.need - a.have / a.need)[0];
-      cards.push(c ? { id: 'collect-' + c.id, kind: 'tip', rung: c.rung, lv: 'collect', text: `습관을 하나 더 살피는 중이에요 (${c.have}/${c.need}).`, next: '판이 쌓일수록 조언이 정확해져요. 몇 판으로는 연습 신호일 뿐이에요.', art: 'notebook' }
-        : { id: 'good-steady', kind: 'good', rung: 0, lv: 'tip', text: '지금 기록에서 눈에 띄게 흔들리는 습관은 없어요.', next: '한 칸 위 질문을 하나 더 얹어 봐요.', art: 'sprout' }); }
+      cards.push(c ? { id: 'collect-' + c.id, kind: 'tip', rung: c.rung, lv: 'collect', text: `습관을 하나 더 살펴보고 있어요 (${c.have}/${c.need}).`, next: '판이 쌓일수록 조언이 정확해져요. 몇 판으로는 연습 신호일 뿐이에요.', art: 'notebook' }
+        : { id: 'good-steady', kind: 'good', rung: 0, lv: 'tip', text: '지금 기록에서 눈에 띄게 흔들리는 습관은 없어요.', next: '다음 칸의 질문을 하나 더 떠올려 봐요.', art: 'sprout' }); }
     // 5) 남는 자리는 사다리 칸 팁
     if (cards.length < 4) { const t = ladderTip(opts.ladder); if (t) cards.push(t); }
     if (cards.length < 3) cards.push(DEFAULTS(nPlays)[1]);
@@ -207,7 +207,7 @@
   };
   const art = k => `<svg viewBox="0 0 64 64" class="ca ca-${k}" aria-hidden="true">${ART[k] || ART.notebook}</svg>`;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const LV = { signal: '아직 연습 신호예요 · 몇 판 더 보면 확실해져요', pattern: '여러 판에서 꾸준히 보여요', collect: '모으는 중', tip: '' };
+  const LV = { signal: '아직 확실하지 않아요 · 몇 판 더 볼게요', pattern: '여러 판에서 꾸준히 보여요', collect: '모으는 중', tip: '' };
   const KIND = { warn: '습관 하나', state: '지금 상태', good: '잘하고 있는 것', tip: '다음 판 생각', mail: 'Claude의 편지' };
 
   // 편지(Claude가 계정 db에 써 둔 조언)를 카드로
