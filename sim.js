@@ -53,6 +53,22 @@
     if (!idx.length) return null;
     return () => { const x = rand() * tot; let lo = 0, hi = cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < x) lo = m + 1; else hi = m; } return ALL[idx[lo]]; };
   }
+  // 본전 폭(회의 #21): 프리플랍 1:1 올인에서, 상대가 상위 몇 %까지 넓게 올인해야 내 승률이 본전에 닿는가.
+  //   p*(h) = min{ p : e(h, 상위 p) ≥ need }, e = Σ n(i)·EQ[h][i] / Σ n(i), n(i) = 내 카드와 안 겹치는 조합 수. 표는 eq169.js, 순서는 RANK169.
+  //   반환 { p, flips }: p가 null이면 아무 패로나 올인해도 본전 미달. flips > 1(경계가 둘 이상)이면 문장을 쓰지 않는다. 채점에는 쓰지 않는다.
+  let EQT = null;
+  function eq169(i, j) { if (i === j) return 0.5; const a = Math.min(i, j), b = Math.max(i, j), v = EQT[a * 168 - a * (a - 1) / 2 + b - a - 1] / 255; return i < j ? v : 1 - v; }
+  function breakevenWidth(me, need) {
+    if (!root.EQ169 || !me || me.length < 2 || !(need > 0)) return null;
+    init(); if (!EQT) { const s = atob(root.EQ169); EQT = new Uint8Array(s.length); for (let k = 0; k < s.length; k++) EQT[k] = s.charCodeAt(k); }
+    const n = new Array(169).fill(0), all = new Array(169).fill(0), h = RANK169.indexOf(cls(me));
+    ALL.forEach(c => { const i = RANK169.indexOf(cls(c)); all[i]++; if (!blocked(c, me)) n[i]++; });
+    let s = 0, t = 0, used = 0, p = null, prev = null, flips = 0;
+    for (let i = 0; i < 169; i++) { s += n[i] * eq169(h, i); t += n[i]; used += all[i]; if (used < 36) continue; const ok = s / t >= (prev ? need - 0.01 : need);   // 1%p 안의 되돌림은 표 오차로 본다
+      if (ok && p === null) p = used / 1326; if (prev !== null && ok !== prev) flips++; prev = ok; }
+    if (p !== null && !prev) flips = 9;
+    return { p, flips };
+  }
   function rangeCombos(spec, dead) {           // list form (legacy callers)
     init();
     if (typeof spec === 'number') { const n = Math.max(12, Math.round(ALL.length * spec)); return ORDER.slice(0, n).map(k => ALL[k]).filter(h => !blocked(h, dead)); }
@@ -879,6 +895,6 @@
     if (S.street === 'preflop') return ip ? 0.92 : 0.78;
     return ip ? 0.96 : 0.87;
   }
-  root.PokerSim = { classOf: cls, handRole, explainEquity, handProb, sampler, TH0, bfBand, thetaOf, realizeFactor, rangeOf, strengths, RANK169, evaluateOptionFP, nashPush, shoveRange, riskPremium, cardsOf, known, eqVsOpp, SEAT_ORDER, rfiFor, isIP, realization, create, legal, apply, resolveShowdown, modelDecide, updateRange, actualNext, matchActual,
+  root.PokerSim = { breakevenWidth, classOf: cls, handRole, explainEquity, handProb, sampler, TH0, bfBand, thetaOf, realizeFactor, rangeOf, strengths, RANK169, evaluateOptionFP, nashPush, shoveRange, riskPremium, cardsOf, known, eqVsOpp, SEAT_ORDER, rfiFor, isIP, realization, create, legal, apply, resolveShowdown, modelDecide, updateRange, actualNext, matchActual,
     optionsAt, pickRow, judgeRows, MODEL_LIMIT, evaluateOption, eqVsRange, riverWTL, ALT_B, chen, cat, clone, potTotal, groupShares, groupOf, groupExamples, mirrorRead };
 })(typeof window !== 'undefined' ? window : globalThis);

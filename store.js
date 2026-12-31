@@ -9,7 +9,7 @@
 (function () {
   const LS_KEYS = ['pkCount', 'pkRung', 'pkLadder', 'pkReview', 'pkSeen2', 'pkLevel', 'pkStory'];
   const ST = { mode: 'local', uid: null, db: null, sent: new Map(), prefSent: '', timer: null, busy: false, again: false, listeners: [], err: '',
-    savedAt: 0, pending: false, tries: 0, behavior: null, mail: null, mailFns: [] };
+    savedAt: 0, base: false, syncing: null, onMerged: null, pending: false, tries: 0, behavior: null, mail: null, mailFns: [] };
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
   const safeId = s => String(s).replace(/[^A-Za-z0-9_.~:@+-]/g, '_').slice(0, 180);
@@ -54,6 +54,7 @@
       else if (newer) out[k] = b;
     });
     Object.keys(out).forEach(k => lsSet(k, out[k]));
+    lsSet('pkPrefsSig', JSON.stringify(prefsNow())); if (newer) lsSet('pkPrefsAt', String(remoteAt));
   }
 
   async function pullAll() {
@@ -77,6 +78,7 @@
 
   async function flush() {
     if (!ST.db || !ST.uid) return;
+    if (!ST.base) return sync();   // 계정을 한 번 읽어 합치기 전에는 아무것도 쓰지 않는다
     if (ST.busy) { ST.again = true; return; }
     ST.busy = true;
     try {
@@ -88,7 +90,7 @@
       for (const pid of [...ST.sent.keys()]) if (!G.has(pid)) { await ST.db.doc('plays/' + ST.uid + '/hands/' + safeId(pid)).delete(); ST.sent.delete(pid); }   // 되돌리기로 판의 결정이 모두 지워진 경우
       // 설정·진도 문서에 '지금까지의 행동 정리'(coach.js 지표 요약)도 같이 둔다: Claude가 문서 하나로 최근 상태를 읽는다
       const p = prefsNow(), pj = JSON.stringify([p, ST.behavior]);
-      if (pj !== ST.prefSent) { await ST.db.doc('plays/' + ST.uid).set(JSON.parse(JSON.stringify({ prefs: p, behavior: ST.behavior || null, updatedAt: new Date().toISOString() }))); ST.prefSent = pj; }
+      if (pj !== ST.prefSent) { await ST.db.doc('plays/' + ST.uid).set(JSON.parse(JSON.stringify({ prefs: p, prefsAt: +(lsGet('pkPrefsAt') || 0), behavior: ST.behavior || null, updatedAt: new Date().toISOString() }))); ST.prefSent = pj; }
       ST.savedAt = Date.now(); ST.pending = false; ST.tries = 0; ST.err = '';
       ST.mode = 'synced'; emit();
     } catch (e) {
@@ -105,18 +107,26 @@
   // 실시간 저장(2026-12-10 사용자 "실시간 내 행동이 저장돼야 해"): 결정 하나마다 0.3초 안에 계정에 올린다(전에는 1.5초 묶음)
   function schedule(ms) { clearTimeout(ST.timer); if (ST.db && ST.mode !== 'local') { ST.pending = true; if (ST.mode === 'synced') emit(); } ST.timer = setTimeout(flush, ms == null ? 300 : ms); }
 
-  async function sync(onMerged) {
-    if (!ST.db || !ST.uid) return;
+  function sync(onMerged) {
+    if (onMerged) ST.onMerged = onMerged;
+    if (!ST.db || !ST.uid) return Promise.resolve();
+    return ST.syncing || (ST.syncing = syncOnce().finally(() => { ST.syncing = null; }));
+  }
+  async function syncOnce() {
     try {
-      await flush();
+      if (ST.base) await flush();   // 두 번째부터는 이 기기의 새 판과 되돌린 판(삭제)을 먼저 올린다
       const [docs, me] = await Promise.all([pullAll(), ST.db.doc('plays/' + ST.uid).get()]);
-      if (me.exists) { const d = me.data() || {}; mergePrefs(d.prefs || {}, Date.parse(d.updatedAt || '') || 0); ST.prefSent = JSON.stringify(d.prefs || {}); }
+      if (me.exists) { const d = me.data() || {}; mergePrefs(d.prefs || {}, +d.prefsAt || Date.parse(d.updatedAt || '') || 0); }
       const before = window.TRAINER_LOG.length; mergeLog(docs);
-      readMail();
+      ST.base = true; ST.tries = 0; ST.err = ''; readMail();
       ST.mode = 'synced'; emit();
-      if (onMerged) onMerged(window.TRAINER_LOG.length !== before);
-      schedule();   // 로컬에만 있던 기록(예: 이 기능 전에 친 판)을 올린다
-    } catch (e) { ST.err = (e && e.code) || 'unavailable'; ST.mode = 'local'; emit(); }
+      if (ST.onMerged) ST.onMerged(window.TRAINER_LOG.length !== before);
+      schedule();
+    } catch (e) {
+      ST.err = (e && e.code) || 'unavailable';
+      if (ST.err === 'revoked' || ST.err === 'not_granted' || ST.err === 'invalid_argument') { ST.mode = 'local'; ST.db = null; emit(); return; }
+      ST.tries++; ST.mode = 'retry'; emit(); clearTimeout(ST.timer); ST.timer = setTimeout(flush, Math.min(30000, 1000 * 2 ** ST.tries));
+    }
   }
 
   // Claude의 편지함: plays/<uid>/mail/latest = { at, text, next, basis, plays } — Claude(소유자)가 기록을 분석해 써 둔 조언.
@@ -150,7 +160,11 @@
       window.addEventListener('online', () => schedule(0));
     } catch (e) { ST.mode = 'local'; emit(); }
   }
-  function touchPrefs() { lsSet('pkPrefsAt', String(Date.now())); schedule(); }
+  function touchPrefs() {   // 값이 실제로 바뀐 때만 시각을 찍는다(페이지를 여는 것만으로 '최근'이 되지 않게)
+    const sig = JSON.stringify(prefsNow()), old = lsGet('pkPrefsSig');
+    if (sig !== (old == null ? '{}' : old)) { lsSet('pkPrefsSig', sig); if (old != null || !lsGet('pkPrefsAt')) lsSet('pkPrefsAt', String(Date.now())); }
+    schedule();
+  }
 
   function setBehavior(b) { ST.behavior = b; }
   window.PlayStore = { init, dirty: () => schedule(), touchPrefs, newPlayId, tagPlays, groups, summarize, mode: () => ST.mode, onMode: f => ST.listeners.push(f),

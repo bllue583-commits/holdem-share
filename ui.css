@@ -1485,3 +1485,35 @@ svg.ca g, svg.ca path, svg.ca circle, svg.ca line, svg.ca rect { transform-box: 
 .price-steps { margin: 6px 0 8px; }
 .price-steps p { margin: 0 0 4px; }
 .price-line { font-size: 15px; line-height: 1.6; word-break: keep-all; }
+
+/* 회의 #21: ③ 선택지 분석 — 갈린 결정 하나만 펼치고 나머지는 한 줄 */
+details.ana2 { border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; margin: 8px 0; background: rgba(0,0,0,.14); }
+details.ana2[open] { padding-bottom: 8px; border-color: rgba(232,194,106,.45); }
+details.ana2 > summary { min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 0; cursor: pointer; font-size: 14px; line-height: 1.4; list-style: none; }
+details.ana2 > summary::-webkit-details-marker { display: none; }
+details.ana2 > summary::after { content: '▸'; margin-left: auto; color: var(--muted-strong); }
+details.ana2[open] > summary::after { content: '▾'; }
+.ana-st { font-weight: 700; color: var(--accent, #e8c26a); }
+.ana-line { margin: 4px 0 8px; font-size: 14px; line-height: 1.6; }
+.why-diff { border-left: 3px solid var(--accent, #e8c26a); padding: 2px 0 2px 10px; margin: 8px 0; }
+.why-diff h5 { margin: 0 0 4px; font-size: 14px; }
+.why-diff p { margin: 0 0 4px; font-size: 14px; line-height: 1.6; }
+.why-diff .who { color: var(--accent, #e8c26a); margin-right: 4px; }
+.ana-main td.ev { text-align: right; }
+.why-diff + .ana-main { margin-top: 10px; }
+.ex-width, .ana-width { color: var(--muted-strong); }
+/* 회의 #21: 홈 — 최근 내 결정 → 시작·복기 버튼 → 나머지는 접기. 설정은 머리줄 ⚙ 하나로 */
+.hero.home-main { padding: 14px 14px 10px; }
+.home-main #coach-box { margin: 0 auto 12px; }
+.home-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 520px; margin: 0 auto 10px; }
+.home-acts .big { grid-column: 1 / -1; min-height: 52px; }
+.home-more { text-align: left; border-top: 1px solid var(--line); max-width: 760px; margin: 0 auto; }
+.home-more > summary { cursor: pointer; font-size: 14px; }
+:root header { gap: 8px; flex-wrap: nowrap; }
+:root header h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+:root header .pk-btn { flex: none; padding: 0 12px; min-width: 0; }
+.hd-set { position: relative; flex: none; }
+.hd-set > summary { list-style: none; cursor: pointer; width: 44px; display: grid; place-items: center; font-size: 20px; padding: 0; }
+.hd-set > summary::-webkit-details-marker { display: none; }
+.hd-pop { position: absolute; right: 0; top: 48px; z-index: 120; display: grid; gap: 10px; padding: 12px 14px; background: var(--panel, #151d19); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.5); white-space: nowrap; }
+@media (max-width: 520px) { header h1 small { display: none; } }
