@@ -140,6 +140,16 @@
     return out;
   }
 
+  // 최근 내 결정 하나(회의 #21, 3/3 합의): 습관 지표는 결정이 여러 개 모여야 말할 수 있어 첫 판들에서는 비어 있었다. 최근 10판의 채점된 결정 중 가장 최근의 아쉬운 것 하나(없으면 좋은 것 하나)를 사실로만 말한다.
+  function lastCase(log) {
+    const recent = plays(log).slice(-10).flat().filter(l => l.judge && l.judge.scored && l.judge.need > 0 && l.judge.e != null), P = v => Math.round(v * 100);
+    const bad = recent.filter(isBad).pop(), l = bad || recent.filter(x => x.judge.type === 'ok').pop(); if (!l) return null;
+    const d = new Date(l.t), ST = { preflop: '프리플랍', flop: '플랍', turn: '턴', river: '리버' }, act = l.my.act === 'fold' ? '폴드' : l.my.act === 'call' ? '콜' : '올인', j = l.judge, priceBad = l.belief && l.belief.price && l.belief.price.ok === false;
+    return { id: 'case', kind: 'case', rung: 0, lv: 'tip', when: `${d.getMonth() + 1}월 ${d.getDate()}일`, art: bad ? 'scale' : 'sprout',
+      text: `${ST[l.street] || ''} ${act}: ${P(j.need)}%만 이기면 본전인데, 앱 계산으로는 ${P(j.e)}%쯤 이기는 자리였어요.`,
+      next: !bad ? '좋은 결정이었어요. 이겼든 졌든 같은 자리면 같은 선택을 해요.' : priceBad ? '다음 판 생각: 콜값 / (팟 + 콜값)부터 내 봐요.' : l.street === 'preflop' ? '다음 판 생각: 이 상대는 얼마나 넓게 올인하는 사람일까?' : '다음 판 생각: 이 상대는 뭘 들고 여기까지 왔을까?' };
+  }
+
   const DEFAULTS = n => [
     { id: 'd-price', kind: 'tip', rung: 1, lv: 'tip', text: '콜 전에 “손해 보지 않으려면 최소 몇 % 이겨야 하지?”부터.', next: '콜값 / (팟 + 콜값) = 본전 승률. 이것 하나면 1단계예요.', art: 'scale' },
     { id: 'd-result', kind: 'tip', rung: 0, lv: 'tip', text: '결과보다 이유가 공부예요. 잘 콜해도 질 수 있어요.', next: '콜한 판이 끝나면 “🎲 운이었나?” 칸에서 결정의 몫과 결과의 몫을 나눠 보여 드려요.', art: 'coin' },
@@ -159,7 +169,8 @@
     opts = opts || {};
     log = (log || []).filter(l => l && l.t && l.my);
     const nPlays = plays(log).length, on = onSet();
-    if (nPlays < 5) return { cards: DEFAULTS(nPlays), metrics: [], nPlays, nDec: log.length };
+    const lc = lastCase(log);
+    if (nPlays < 5) return { cards: lc ? [lc].concat(DEFAULTS(nPlays).slice(0, 2)) : DEFAULTS(nPlays), metrics: [], nPlays, nDec: log.length };
     const fns = [mAfterLoss, mRush, mRead, mSteps, mSunk, mPassive, mHope];
     // ① 원칙: 프로의 선택·단계는 ②(프로의 실제 플레이)를 본 핸드에서만 쓴다(다시 칠 때 스포일러 방지)
     const seen = opts.seen2 instanceof Set ? opts.seen2 : null, proLog = seen ? log.filter(l => seen.has(l.handId)) : log;
@@ -170,6 +181,7 @@
     const cards = [];
     // 1) 상태 슬롯: 방금 아픈 판이 있었으면 맨 앞(신호가 없어도 부드러운 한 줄)
     const AL = M.find(m => m.id === 'afterLoss');
+    if (lc) cards.push(lc);
     if (AL && AL.recent) cards.push(live(AL) ? AL : { id: 'afterLoss-now', kind: 'state', rung: 0, lv: 'tip', text: '방금 아픈 판이 있었어요. 결정은 결정, 결과는 결과예요.', next: AL.next, art: 'wave' });
     else if (AL && live(AL)) cards.push(AL);
     // 2) 과정 슬롯(서두름·읽기·생각 단계) 1장, 3) 행동 슬롯(매몰비용·공격성·읽고도 콜) 1장. 처음 30판은 경고를 1장만(학습과학 안)
@@ -181,7 +193,7 @@
     const S = strengths(log, M.find(m => m.id === 'rush') || {});
     if (S.length) cards.push(S[(nPlays + log.length) % S.length]);
     else { const c = M.filter(m => m.lv === 'collect' && m.need && m.have > 0).sort((a, b) => b.have / b.need - a.have / a.need)[0];
-      cards.push(c ? { id: 'collect-' + c.id, kind: 'tip', rung: c.rung, lv: 'collect', text: `습관을 하나 더 살펴보고 있어요 (${c.have}/${c.need}).`, next: '판이 쌓일수록 조언이 정확해져요. 몇 판으로는 연습 신호일 뿐이에요.', art: 'notebook' }
+      if (!lc) cards.push(c ? { id: 'collect-' + c.id, kind: 'tip', rung: c.rung, lv: 'collect', text: `습관을 하나 더 살펴보고 있어요 (${c.have}/${c.need}).`, next: '판이 쌓일수록 조언이 정확해져요. 몇 판으로는 연습 신호일 뿐이에요.', art: 'notebook' }
         : { id: 'good-steady', kind: 'good', rung: 0, lv: 'tip', text: '지금 기록에서 눈에 띄게 흔들리는 습관은 없어요.', next: '다음 단계의 질문을 하나 더 떠올려 봐요.', art: 'sprout' }); }
     // 5) 남는 자리는 사다리 칸 팁
     if (cards.length < 4) { const t = ladderTip(opts.ladder); if (t) cards.push(t); }
@@ -208,7 +220,7 @@
   const art = k => `<svg viewBox="0 0 64 64" class="ca ca-${k}" aria-hidden="true">${ART[k] || ART.notebook}</svg>`;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const LV = { signal: '아직 확실하지 않아요 · 몇 판 더 볼게요', pattern: '여러 판에서 꾸준히 보여요', collect: '모으는 중', tip: '' };
-  const KIND = { warn: '습관 하나', state: '지금 상태', good: '잘하고 있는 것', tip: '다음 판 생각', mail: 'Claude의 편지' };
+  const KIND = { warn: '습관 하나', state: '지금 상태', good: '잘하고 있는 것', case: '최근 내 결정 하나', tip: '다음 판 생각', mail: 'Claude의 편지' };
 
   // 편지(Claude가 계정 db에 써 둔 조언)를 카드로
   function mailCard(m) {
@@ -240,5 +252,5 @@
     }, 7000);
   }
 
-  root.Coach = { analyze, mount, _t: { pDiff, pOver, Phi, plays } };
+  root.Coach = { analyze, mount, lastCase, _t: { pDiff, pOver, Phi, plays } };
 })(typeof window !== 'undefined' ? window : globalThis);

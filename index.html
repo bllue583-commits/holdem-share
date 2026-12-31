@@ -507,12 +507,14 @@
 
 <header>
   <h1>♠ 헤즈업 <span>교본</span> <small class="muted">실제 대회 핸드로 배우는 홀덤</small></h1>
+  <button class="pk-btn" id="btn-textbook">📘 교과서</button>
+  <button class="pk-btn" id="btn-list">홈</button>
+  <details class="hd-set" id="hd-set"><summary aria-label="설정">⚙</summary><div class="hd-pop">
   <label>속도 <select id="speed"><option value="0.6">느리게</option><option value="1" selected>보통</option><option value="2">빠르게</option><option value="3">아주 빠르게</option></select></label>
   <label data-tip="입문: 상대가 베팅했을 때만 묻고, 방금 결정의 풀이를 바로 보여 줘요.
 심화: 계산 과정·사고 과정 문항이 더 나와요.">문항 <select id="qlevel"><option value="basic" selected>입문</option><option value="full">심화</option></select></label>
   <label><input type="checkbox" id="fourcolor"> 4색 덱</label>
-  <button class="pk-btn" id="btn-textbook">📘 교과서</button>
-  <button class="pk-btn" id="btn-list">홈</button>
+  </div></details>
   <span id="save-pill" data-s="local" title="이 기기에만 저장" role="status" aria-live="polite"><i aria-hidden="true"></i><span>이 기기에만 저장</span></span>
 </header>
 <main>
@@ -566,6 +568,7 @@
 <script src="tips.js"></script>
 <script src="glossary.js"></script>
 <script src="engine.js"></script>
+<script src="eq169.js"></script>
 <script src="sim.js"></script>
 <script src="quiz.js"></script>
 <script src="board.js"></script>
